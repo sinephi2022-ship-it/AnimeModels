@@ -1,0 +1,8 @@
+seed-san.vrm — "Seed-san" model by VirtualCast, Inc.
+  Source: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san
+  License: VRM Public License 1.0 (https://vrm.dev/licenses/1.0/) — redistribution allowed, credit required.
+
+vrm-sample-girl.vrm — "VRM1_Constraint_Twist_Sample", (c) 2022 pixiv Inc.
+  Source: https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample
+  License: VRM Public License 1.0 (https://vrm.dev/licenses/1.0/) — redistribution allowed.
+

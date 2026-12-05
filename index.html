@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>姿势木偶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安静的画室工具——不打扰画画，只在需要时给出精确控制
+   IDEA: 美术用品店里的木质关节人偶 + 绘图板的侧边工具栏
+   PICTURE: 占满屏幕的 3D 视口，人偶本身就是画面
+   COLOUR and TYPE: 浅灰画室底，石墨色文字，一种葱绿色(初音色)做强调；Noto Sans SC
+   LAYOUT: 顶部窄工具条，左侧大视口，右侧 330px 分页面板；窄屏时面板变成底部抽屉 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f5f4,#141617);--panel:light-dark(#fbfbfa,#1b1e20);--ink:light-dark(#1b1e20,#e6e8e9);
+  --mute:light-dark(#646b70,#9aa2a7);--line:light-dark(#dfe2e2,#2c3134);--chip:light-dark(#eceeed,#252a2d);
+  --acc:#12a39a;--acc-ink:light-dark(#0b6f69,#5fd6cd);--warn:#e2553d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--chip);border-radius:8px;min-height:34px;padding:4px 10px;white-space:nowrap}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0 8px 0 0;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.bar h1 i{width:12px;height:12px;border-radius:50%;background:var(--acc);display:inline-block;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--acc);color:#fff}
+.sp{flex:1}
+.msel{min-height:34px;border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 8px;max-width:220px}
+main{flex:1;display:flex;min-height:0}
+#view{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#d6dadd}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{pointer-events:none}
+.hint{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 32px 8px 12px;font-size:13px;color:var(--mute);max-width:min(460px,calc(100% - 24px));backdrop-filter:blur(6px)}
+.hint b{color:var(--ink);font-weight:600}
+.hint button{position:absolute;right:4px;top:4px;min-height:26px;padding:0 8px;border:0;background:transparent}
+.load{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 60%,transparent);font-weight:600}
+.load.show{display:grid}
+.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.sel-tag{position:absolute;top:12px;left:12px;background:var(--acc);color:#fff;border-radius:8px;padding:4px 10px;font-weight:600;font-size:13px;display:none}
+aside{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;border-bottom:2px solid transparent;min-height:42px;padding:0 6px}
+.tabs button.on{color:var(--acc-ink);border-bottom-color:var(--acc);background:transparent;font-weight:600}
+.pane{display:none;padding:14px;overflow-y:auto;flex:1}
+.pane.on{display:block}
+h3{font-size:13px;margin:16px 0 8px;color:var(--mute);font-weight:600}
+h3:first-child{margin-top:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.sl{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin-bottom:6px}
+.sl label{font-size:13px;color:var(--mute)}
+.sl input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:3px 4px;font-size:13px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.ck{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--acc)}
+.selbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;background:var(--bg)}
+.selname{font-weight:700;font-size:16px}
+.selsub{color:var(--mute);font-size:12px;margin-bottom:8px;overflow-wrap:anywhere}
+.empty{color:var(--mute);font-size:13px}
+#boneList{border:1px solid var(--line);border-radius:8px;max-height:300px;overflow-y:auto;background:var(--bg)}
+#boneList button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;min-height:30px;padding:3px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+#boneList button.on{background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--ink)}
+#boneList button.sec{color:var(--mute)}
+.txt{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px}
+textarea.txt{min-height:90px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.slot{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.slot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot small{color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin:6px 0 10px}
+.note a{color:var(--acc-ink)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:20;padding:16px}
+.modal.show{display:grid}
+.card{background:var(--panel);border-radius:14px;padding:16px;max-width:min(720px,100%);max-height:100%;overflow:auto;border:1px solid var(--line)}
+.card img{max-width:100%;max-height:60vh;display:block;border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.card h2{margin:0 0 6px;font-size:18px}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}
+@media(max-width:760px){
+  main{flex-direction:column}
+  aside{width:auto;height:44vh;border-left:0;border-top:1px solid var(--line)}
+  .bar h1 span{display:none}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1><i></i><span>姿势木偶</span></h1>
+  <select id="modelSel" class="msel" aria-label="选择模型">
+    <option value="doll">木偶</option>
+    <option value="girl">动漫少女（VRM 示例）</option>
+    <option value="seed">Seed-san（VRM 示例）</option>
+    <option value="miku">初音未来（MMD 经典版）</option>
+    <option value="local">本地模型…</option>
+  </select>
+  <button id="bUndo" title="撤销 Ctrl+Z">↶ 撤销</button>
+  <button id="bRedo" title="重做 Ctrl+Y">↷</button>
+  <span class="sp"></span>
+  <button id="bMirror" title="左右镜像整个姿势">镜像</button>
+  <button id="bReset" title="恢复初始姿势">重置</button>
+  <button id="bShot" class="pri">截图</button>
+</header>
+<main>
+  <div id="view">
+    <canvas id="ov"></canvas>
+    <div class="sel-tag" id="selTag"></div>
+    <div class="toast" id="toast"></div>
+    <div class="hint" id="hint"><b>拖动关节点</b>＝IK 拖拽（拖手、脚、头）· <b>单击关节</b>＝旋转手柄 · 左键空白处旋转视角 · 右键平移 · 滚轮朝光标缩放，可以贴到手指前
+      <button id="hintX" aria-label="关闭提示">✕</button></div>
+    <div class="load" id="load">正在加载…</div>
+  </div>
+  <aside>
+    <nav class="tabs" id="tabs">
+      <button data-t="joint" class="on">关节</button>
+      <button data-t="hand">手</button>
+      <button data-t="body">身体</button>
+      <button data-t="cam">视角</button>
+      <button data-t="scene">场景</button>
+      <button data-t="save">存档</button>
+    </nav>
+
+    <section class="pane on" id="p-joint">
+      <div class="selbox" id="selBox"><div class="empty">在视口里点一个关节点，或在下面的列表里选择。</div></div>
+      <h3>骨骼列表</h3>
+      <div class="row"><input class="txt" id="boneFilter" placeholder="搜索关节名…"></div>
+      <label class="ck"><input type="checkbox" id="showAll">显示全部骨骼（头发、裙子、辅助骨）</label>
+      <div id="boneList"></div>
+    </section>
+
+    <section class="pane" id="p-hand">
+      <div class="seg" style="margin-bottom:10px" id="handSeg"><button data-h="L" class="on" style="flex:1">左手</button><button data-h="R" style="flex:1">右手</button></div>
+      <label class="ck"><input type="checkbox" id="handSync">两只手同步</label>
+      <h3>手势预设</h3>
+      <div class="grid4" id="handPresets"></div>
+      <h3>手指弯曲</h3>
+      <div id="fingerSl"></div>
+      <p class="note">需要更细的调整：在「关节」里点选单个指节，用旋转手柄或 XYZ 数值微调。把镜头贴近手部（选中手腕后按 <kbd>F</kbd>）。</p>
+    </section>
+
+    <section class="pane" id="p-body">
+      <h3>姿势预设</h3>
+      <div class="grid3" id="bodyPresets"></div>
+      <h3>脚</h3>
+      <label class="ck"><input type="checkbox" id="pinFeet" checked>固定双脚（拖动重心时脚不离地，膝盖自动弯曲）</label>
+      <label class="ck"><input type="checkbox" id="autoGround" checked>自动贴地（最低点落到地面）</label>
+      <div class="sl"><label>左脚踮脚</label><input type="range" id="tipL" min="0" max="70" step="0.5" value="0"><input type="number" id="tipLn" step="1" value="0"></div>
+      <div class="sl"><label>右脚踮脚</label><input type="range" id="tipR" min="0" max="70" step="0.5" value="0"><input type="number" id="tipRn" step="1" value="0"></div>
+      <h3>比例</h3>
+      <div class="sl"><label>头部大小</label><input type="range" id="headS" min="0.6" max="1.4" step="0.01" value="1"><input type="number" id="headSn" step="1" value="100"></div>
+      <p class="note">觉得头太大（比如 MMD 初音），可以调到 80% 左右。</p>
+      <h3>左右</h3>
+      <div class="grid3"><button id="bMirror2">镜像翻转</button><button id="bL2R">左 → 右</button><button id="bR2L">右 → 左</button></div>
+      <p class="note">「左/右」指人物自己的左右。拖动重心（腰部的点）可以下蹲、扭胯；拖动脚可以抬腿迈步。</p>
+    </section>
+
+    <section class="pane" id="p-cam">
+      <h3>机位</h3>
+      <div class="grid4" id="views"></div>
+      <h3>镜头</h3>
+      <div class="sl"><label>焦距 mm</label><input type="range" id="focal" min="10" max="200" step="1" value="50"><input type="number" id="focaln" value="50"></div>
+      <label class="ck"><input type="checkbox" id="dolly" checked>改焦距时保持人物大小（只改变透视强弱）</label>
+      <div class="sl"><label>倾斜 °</label><input type="range" id="roll" min="-45" max="45" step="0.5" value="0"><input type="number" id="rolln" value="0"></div>
+      <p class="note">广角（14–24mm）+ 贴近 = 夸张透视；长焦（85mm 以上）= 透视压缩、接近平行投影。</p>
+      <h3>辅助线</h3>
+      <label class="ck"><input type="checkbox" id="ovHorizon" checked>视平线</label>
+      <label class="ck"><input type="checkbox" id="ovThirds">三分线</label>
+      <label class="ck"><input type="checkbox" id="ovGrid" checked>地面网格</label>
+    </section>
+
+    <section class="pane" id="p-scene">
+      <h3>光照（画阴影参考）</h3>
+      <div class="sl"><label>方位 °</label><input type="range" id="lAz" min="-180" max="180" value="35"><input type="number" id="lAzn" value="35"></div>
+      <div class="sl"><label>高度 °</label><input type="range" id="lEl" min="-10" max="90" value="50"><input type="number" id="lEln" value="50"></div>
+      <div class="sl"><label>主光</label><input type="range" id="lKey" min="0" max="6" step="0.1" value="2.6"><input type="number" id="lKeyn" step="0.1" value="2.6"></div>
+      <div class="sl"><label>环境光</label><input type="range" id="lAmb" min="0" max="4" step="0.1" value="1.3"><input type="number" id="lAmbn" step="0.1" value="1.3"></div>
+      <label class="ck"><input type="checkbox" id="shadow" checked>地面投影</label>
+      <h3>显示</h3>
+      <div class="row"><label>背景</label><input type="color" id="bg" value="#d6dadd"><label style="margin-left:12px">木偶颜色</label><input type="color" id="dollColor" value="#d8b48c"></div>
+      <label class="ck"><input type="checkbox" id="showMarkers" checked>关节点（<kbd>H</kbd>）</label>
+      <label class="ck"><input type="checkbox" id="showBones" checked>骨架连线</label>
+      <div class="sl"><label>点大小</label><input type="range" id="mSize" min="6" max="22" value="12"><input type="number" id="mSizen" value="12"></div>
+      <h3>模型来源</h3>
+      <p class="note">动漫少女：VRM 官方示例模型，© 2022 pixiv Inc.<br>Seed-san：Seed-san model by VirtualCast, Inc.<br>两者均以 <a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a> 授权，允许再分发。<br>初音未来：MMD 附带的 v2 模型，作者 Animasa（来自 three.js 示例）。</p>
+    </section>
+
+    <section class="pane" id="p-save">
+      <h3>保存当前姿势</h3>
+      <div class="row"><input class="txt" id="slotName" placeholder="姿势名称" style="flex:1"><button class="pri" id="bSave">保存</button></div>
+      <div id="slots"></div>
+      <p class="note">保存在本浏览器里。换电脑或分享给别人，请用下面的 JSON。</p>
+      <h3>导出 / 导入 JSON</h3>
+      <div class="row"><button id="bCopy">复制 JSON</button><button id="bImport">从文本导入</button><button id="bImportFile">导入文件…</button></div>
+      <textarea class="txt" id="json" placeholder="粘贴姿势 JSON 后点「从文本导入」"></textarea>
+      <label class="ck"><input type="checkbox" id="withCam" checked>包含机位</label>
+    </section>
+  </aside>
+</main>
+
+<div class="modal" id="mShot"><div class="card"><h2>截图</h2><div class="note">右键图片「另存为」，或长按保存。</div><img id="shotImg" alt="姿势截图"><div class="row"><label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label><span class="sp"></span><button id="shotRe">重新截图</button><button id="shotClose" class="pri">关闭</button></div></div></div>
+
+<div class="modal" id="mLocal"><div class="card"><h2>加载本地模型</h2>
+  <p class="note">支持 <b>PMX / PMD</b>（MMD，选整个模型文件夹才能带上贴图）、<b>VRM</b>、<b>GLB / GLTF</b>。文件只在你的浏览器里读取，不会上传。</p>
+  <p class="note">更精细的初音未来模型（如 YYB、Tda 式）通常不允许二次分发，需要你自己从作者页面下载并遵守其使用条款，然后在这里打开。也可以直接把文件夹拖进视口。</p>
+  <div class="row"><button class="pri" id="bPickDir">选择模型文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">取消</button></div>
+</div></div>
+
+<input type="file" id="fDir" webkitdirectory directory multiple hidden>
+<input type="file" id="fFiles" multiple hidden accept=".pmx,.pmd,.vrm,.glb,.gltf,.bin,.png,.jpg,.jpeg,.bmp,.tga,.spa,.sph,.dds">
+<input type="file" id="fJson" accept=".json,application/json" hidden>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.min.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MMDParser } from 'three/addons/libs/mmdparser.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { VRMLoaderPlugin, VRMHumanBoneName } from '@pixiv/three-vrm';
+{
+const $ = s => document.querySelector(s);
+const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
+const Q = () => new THREE.Quaternion();
+const DEG = Math.PI/180;
+const HEIGHT = 1.6;
+
+// ---------- renderer / scene ----------
+const view = $('#view'), ov = $('#ov'), octx = ov.getContext('2d');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#d6dadd');
+const camera = new THREE.PerspectiveCamera(27, 1, 0.005, 200);
+camera.position.set(0, 1.0, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.85, 0); controls.enableDamping = true; controls.dampingFactor = 0.15;
+controls.zoomToCursor = true; controls.minDistance = 0.02; controls.maxDistance = 40; controls.screenSpacePanning = true;
+let roll = 0;
+
+const amb = new THREE.AmbientLight(0xffffff, 1.3); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x80868c, 0.5); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 2.6); key.castShadow = true;
+key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-2.5,right:2.5,top:2.5,bottom:-2.5,near:0.1,far:20});
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key, key.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.ShadowMaterial({opacity:0.22}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(20, 80, 0x7d858b, 0xaab1b5); grid.material.transparent = true; grid.material.opacity = 0.55; grid.position.y = 0.0005; scene.add(grid);
+function setLight(){ const az=+$('#lAz').value*DEG, el=+$('#lEl').value*DEG; key.position.set(Math.sin(az)*Math.cos(el)*6, Math.sin(el)*6+0.01, Math.cos(az)*Math.cos(el)*6); key.target.position.set(0,0.8,0); key.intensity=+$('#lKey').value; amb.intensity=+$('#lAmb').value; }
+
+// markers
+const mkCanvas = document.createElement('canvas'); mkCanvas.width = mkCanvas.height = 64;
+{ const c = mkCanvas.getContext('2d'); c.beginPath(); c.arc(32,32,26,0,7); c.fillStyle='#fff'; c.fill(); c.lineWidth=8; c.strokeStyle='rgba(20,24,26,.85)'; c.stroke(); }
+const mkTex = new THREE.CanvasTexture(mkCanvas);
+const ptsMat = new THREE.PointsMaterial({size:12, sizeAttenuation:false, map:mkTex, vertexColors:true, transparent:true, alphaTest:0.4, depthTest:false, depthWrite:false});
+const linesMat = new THREE.LineBasicMaterial({color:0x14181a, transparent:true, opacity:0.45, depthTest:false, depthWrite:false});
+let points = null, lines = null;
+
+const tc = new TransformControls(camera, renderer.domElement);
+tc.setSpace('local'); tc.setSize(0.75); scene.add(tc);
+tc.addEventListener('dragging-changed', e => controls.enabled = !e.value);
+
+// ---------- model state ----------
+let M = null;           // current model
+let sel = null;         // selected bone
+let tcMode = 'rotate';
+const undoS = [], redoS = [];
+const tip = {L:0, R:0};
+const pins = {L:null, R:null};
+
+const ROLE_CN = {root:'全身',center:'重心',hips:'胯部',pelvis:'下半身',spine:'腰',chest:'胸',upperChest:'上胸',neck:'脖子',head:'头',shoulder:'肩',upperArm:'上臂',lowerArm:'前臂',hand:'手腕',upperLeg:'大腿',lowerLeg:'小腿',foot:'脚踝',toe:'脚趾'};
+const FING_CN = {thumb:'拇指',index:'食指',middle:'中指',ring:'无名指',little:'小指'};
+const FINGERS = ['thumb','index','middle','ring','little'];
+const TABLE = {
+  root:['root','全ての親','armature'], center:['センター','center'], hips:['hips','pelvis'], pelvis:['下半身'],
+  spine:['spine','上半身','spine01'], chest:['chest','spine1','上半身2','spine02'], upperChest:['upperchest','spine2','上半身3'],
+  neck:['neck','首'], head:['head','頭'],
+  shoulder:['shoulder','肩','clavicle'], upperArm:['upperarm','arm','腕'], lowerArm:['lowerarm','forearm','ひじ','elbow'], hand:['hand','手首','wrist'],
+  upperLeg:['upperleg','upleg','thigh','足'], lowerLeg:['lowerleg','leg','calf','shin','ひざ','knee'], foot:['foot','足首','ankle'], toe:['toes','toe','toebase','足先ex']
+};
+const LOOK = {}; for (const r in TABLE) for (const n of TABLE[r]) LOOK[n] = r;
+const SIDED = new Set(['shoulder','upperArm','lowerArm','hand','upperLeg','lowerLeg','foot','toe']);
+
+function classify(name){
+  const raw = name.toLowerCase();
+  let s = raw.replace(/[０-９]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/ｉｋ/g,'ik');
+  s = s.replace(/^mixamorig\d*[:_]/,'').replace(/^j_bip_/,'').replace(/^c_/,'');
+  let side = null;
+  if (/左|left|(^|[_.\s-])l($|[_.\s-])/.test(s)) side = 'L';
+  else if (/右|right|(^|[_.\s-])r($|[_.\s-])/.test(s)) side = 'R';
+  const base = s.replace(/左|右|left|right/g,'').replace(/(^|[_.\s-])[lr](?=$|[_.\s-])/g,'$1').replace(/[_.\s:\-]/g,'');
+  const out = {side, role:null, finger:null, helper:false};
+  if (/^j_(sec|adj)_/.test(raw)) { out.helper = true; return out; }
+  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|^目$|eye/.test(base)) { out.helper = true; return out; }
+  const r = LOOK[base];
+  if (r && (!SIDED.has(r) || side)) { out.role = r; return out; }
+  if (/先|end|tip|nub/.test(base)) { out.helper = true; return out; }
+  const f = /thumb|親指/.test(base)?'thumb':/index|人指|人差/.test(base)?'index':/middle|中指/.test(base)?'middle':/ring|薬指/.test(base)?'ring':/little|pinky|小指/.test(base)?'little':null;
+  if (f && side) out.finger = f;
+  return out;
+}
+
+// ---------- mannequin ----------
+function buildDoll(){
+  const B = []; const byName = {};
+  const add = (name, parent, x, y, z) => { const b = new THREE.Bone(); b.name = name; b.userData.wp = V(x,y,z); B.push(b); byName[name]=b; if (parent){ const p=byName[parent]; p.add(b); b.position.copy(b.userData.wp).sub(p.userData.wp);} else b.position.set(x,y,z); return b; };
+  add('root',null,0,0,0); add('hips','root',0,0.88,0); add('spine','hips',0,0.98,0); add('chest','spine',0,1.13,0);
+  add('neck','chest',0,1.36,0); add('head','neck',0,1.44,0); add('head_tip','head',0,1.62,0);
+  const fingerDef = {index:[0.028,[0.040,0.025,0.020]], middle:[0.009,[0.045,0.028,0.022]], ring:[-0.010,[0.042,0.026,0.020]], little:[-0.028,[0.033,0.021,0.018]]};
+  for (const sd of ['L','R']) {
+    const k = sd==='L'?1:-1, S = n=>n+'_'+sd;
+    add(S('shoulder'),'chest',0.035*k,1.32,0); add(S('upperArm'),S('shoulder'),0.175*k,1.33,0); add(S('lowerArm'),S('upperArm'),0.435*k,1.33,0);
+    add(S('hand'),S('lowerArm'),0.675*k,1.33,0);
+    for (const f in fingerDef) { const [z,ls] = fingerDef[f]; let x = 0.675+0.088, par=S('hand');
+      for (let i=0;i<3;i++){ add(S(f+(i+1)),par,x*k,1.33,z); par=S(f+(i+1)); x+=ls[i]; } add(S(f+'_tip'),par,x*k,1.33,z); }
+    { let p = V(0.695,1.318,0.03), d = V(0.62,-0.12,0.78).normalize(), par=S('hand'); const ls=[0.033,0.028,0.023];
+      for (let i=0;i<3;i++){ add(S('thumb'+(i+1)),par,p.x*k,p.y,p.z); par=S('thumb'+(i+1)); p=p.clone().addScaledVector(d,ls[i]); d.lerp(V(0.9,-0.08,0.42).normalize(),0.4).normalize(); }
+      add(S('thumb_tip'),par,p.x*k,p.y,p.z); }
+    add(S('upperLeg'),'hips',0.092*k,0.84,0); add(S('lowerLeg'),S('upperLeg'),0.092*k,0.465,0.004); add(S('foot'),S('lowerLeg'),0.092*k,0.085,0);
+    add(S('toe'),S('foot'),0.095*k,0.025,0.125); add(S('toe_tip'),S('toe'),0.095*k,0.02,0.185);
+  }
+  const idx = n => B.indexOf(byName[n]);
+  const parts = [];
+  const C1 = new THREE.Color('#ffffff'), C2 = new THREE.Color('#b7b7b7');
+  const put = (g, bone, col=C1) => { const n=g.attributes.position.count; g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n*4).fill(0).map((v,i)=>i%4===0?idx(bone):0),4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(n*4).fill(0).map((v,i)=>i%4===0?1:0),4)); const c=[]; for(let i=0;i<n;i++) c.push(col.r,col.g,col.b); g.setAttribute('color', new THREE.Float32BufferAttribute(c,3)); if(g.index===null) g=g; parts.push(g); };
+  const wp = n => byName[n].userData.wp;
+  const seg = (a, b, r, bone, shrink=0.6) => { const A=wp(a), Bp=wp(b), d=Bp.clone().sub(A), L=d.length(); const len=Math.max(0.001,L-2*r*shrink); const g=new THREE.CapsuleGeometry(r, Math.max(0.001,len-2*r), 6, 14); g.applyQuaternion(Q().setFromUnitVectors(V(0,1,0), d.clone().normalize())); g.translate(...A.clone().addScaledVector(d,0.5).toArray()); put(g, bone); };
+  const ball = (p, r, bone, col=C2) => { const g=new THREE.SphereGeometry(r,16,12); g.translate(p.x,p.y,p.z); put(g,bone,col); };
+  const ell = (p, s, bone, col=C1) => { const g=new THREE.SphereGeometry(1,28,20); g.scale(s[0],s[1],s[2]); g.translate(p[0],p[1],p[2]); put(g,bone,col); };
+  const box = (p, s, bone) => { const g=new THREE.BoxGeometry(s[0],s[1],s[2],2,2,2); g.translate(p[0],p[1],p[2]); put(g,bone); };
+  ell([0,0.875,0],[0.135,0.085,0.095],'hips'); ell([0,1.045,0.004],[0.11,0.09,0.08],'spine'); ell([0,1.235,0.005],[0.148,0.15,0.098],'chest');
+  ball(wp('spine'),0.07,'spine'); ball(wp('chest'),0.075,'chest');
+  seg('neck','head',0.038,'neck',0.2); ball(wp('neck'),0.045,'neck'); ell([0,1.535,0.008],[0.088,0.112,0.098],'head');
+  { const g=new THREE.ConeGeometry(0.018,0.04,10); g.rotateX(Math.PI/2); g.translate(0,1.53,0.11); put(g,'head',C2); }
+  for (const sd of ['L','R']) { const S=n=>n+'_'+sd, k=sd==='L'?1:-1;
+    seg(S('shoulder'),S('upperArm'),0.03,S('shoulder'),0.3);
+    ball(wp(S('upperArm')),0.05,S('upperArm')); seg(S('upperArm'),S('lowerArm'),0.042,S('upperArm'));
+    ball(wp(S('lowerArm')),0.037,S('lowerArm')); seg(S('lowerArm'),S('hand'),0.034,S('lowerArm'));
+    ball(wp(S('hand')),0.028,S('hand')); box([0.722*k,1.33,0],[0.088,0.026,0.078],S('hand'));
+    for (const f of FINGERS) for (let i=1;i<=3;i++){ const a=S(f+i), b=i<3?S(f+(i+1)):S(f+'_tip'); const r=f==='thumb'?0.0098:f==='little'?0.008:0.0092; ball(wp(a),r*1.12,a); seg(a,b,r,a,0.3); }
+    ball(wp(S('upperLeg')),0.07,S('upperLeg')); seg(S('upperLeg'),S('lowerLeg'),0.064,S('upperLeg'));
+    ball(wp(S('lowerLeg')),0.05,S('lowerLeg')); seg(S('lowerLeg'),S('foot'),0.046,S('lowerLeg'));
+    ball(wp(S('foot')),0.04,S('foot')); box([0.093*k,0.045,0.035],[0.085,0.075,0.2],S('foot')); box([0.095*k,0.022,0.163],[0.08,0.04,0.065],S('toe'));
+  }
+  const geo = mergeGeometries(parts.map(g=>g.index?g:g), false);
+  const mat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.55, metalness:0.0, color:$('#dollColor').value});
+  const mesh = new THREE.SkinnedMesh(geo, mat); mesh.name = 'doll';
+  mesh.add(B[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(B), new THREE.Matrix4());
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ---------- model setup ----------
+function disposeModel(){
+  if (!M) return; tc.detach(); scene.remove(M.container);
+  M.container.traverse(o=>{ if(o.geometry) o.geometry.dispose(); const ms = o.material? (Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of ms){ for(const k in m){ const v=m[k]; if(v&&v.isTexture) v.dispose(); } m.dispose&&m.dispose(); } });
+  if (points){ scene.remove(points, lines); points.geometry.dispose(); lines.geometry.dispose(); points=lines=null; }
+  for (const u of (M.blobs||[])) URL.revokeObjectURL(u);
+  M = null; sel = null;
+}
+
+function skinBox(meshes, stride=1){
+  const box = new THREE.Box3(), v = V();
+  for (const m of meshes){ m.updateMatrixWorld(true); const n = m.geometry.attributes.position.count; const st = Math.max(stride, Math.ceil(n/30000));
+    for (let i=0;i<n;i+=st){ m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); box.expandByPoint(v); } }
+  return box;
+}
+
+function setupModel(obj, meshes, kind, extra={}){
+  disposeModel();
+  const container = new THREE.Group(), pivot = new THREE.Group();
+  container.add(pivot); pivot.add(obj); scene.add(container);
+  meshes.forEach(m=>{ m.castShadow = true; m.frustumCulled = false; });
+  const set = new Set(); meshes.forEach(m=>m.skeleton.bones.forEach(b=>set.add(b)));
+  const bones = [...set];
+  const info = new Map();
+  for (const b of bones){ const ov = extra.override; const c = ov ? (ov.has(b) ? classify(ov.get(b)) : {side:null, role:null, finger:null, helper:true}) : classify(b.name||''); info.set(b, c); }
+  // depth
+  for (const b of bones){ let d=0, p=b.parent; while(p){ if(set.has(p)) d++; p=p.parent; } info.get(b).depth = d; }
+  const kids = b => b.children.filter(c=>set.has(c));
+  // roles
+  const roles = {L:{},R:{},C:{}};
+  for (const b of bones){ const c=info.get(b); if(!c.role) continue;
+    if (c.role==='toe' && kids(b).length===0 && !/toe/i.test(b.name)) { c.role=null; c.helper=true; continue; }
+    const tgt = SIDED.has(c.role)? roles[c.side] : roles.C;
+    if (!tgt[c.role] || info.get(tgt[c.role]).depth > c.depth) tgt[c.role] = b; }
+  for (const b of bones){ const c=info.get(b); if (c.role){ const tgt = SIDED.has(c.role)?roles[c.side]:roles.C; if (tgt[c.role]!==b){ c.role=null; } } }
+  // facing: character's left should be +X
+  container.updateMatrixWorld(true);
+  const probe = s => roles[s].upperArm||roles[s].hand||roles[s].upperLeg;
+  if (probe('L') && probe('R')) { const xl = probe('L').getWorldPosition(V()).x, xr = probe('R').getWorldPosition(V()).x; if (xl < xr) pivot.rotation.y = Math.PI; }
+  container.updateMatrixWorld(true);
+  const box = skinBox(meshes);
+  const h = Math.max(1e-6, box.max.y - box.min.y);
+  pivot.position.set(-(box.min.x+box.max.x)/2, -box.min.y, -(box.min.z+box.max.z)/2);
+  container.scale.setScalar(HEIGHT/h);
+  container.updateMatrixWorld(true);
+  // rest data
+  for (const b of bones){ const c=info.get(b); c.restQ=b.quaternion.clone(); c.restP=b.position.clone(); c.Rw=b.getWorldQuaternion(Q()); c.RwI=c.Rw.clone().invert(); c.kids=kids(b); }
+  // fingers
+  const hands = {};
+  for (const sd of ['L','R']){
+    const H = {fingers:{}};
+    for (const f of FINGERS){ const list = bones.filter(b=>{const c=info.get(b); return c.side===sd && c.finger===f;}).sort((a,b)=>info.get(a).depth-info.get(b).depth); if(list.length) H.fingers[f]=list.slice(0,3); list.slice(3).forEach(b=>{info.get(b).finger=null; info.get(b).helper=true;}); }
+    if (Object.keys(H.fingers).length) { computeFingerAxes(H, sd, info); hands[sd]=H; }
+  }
+  for (const b of bones){ const c=info.get(b); c.main = !c.helper && !!(c.role || c.finger || (c.kids.length && !extra.strict)); if (kind==='doll') c.main = !/tip/.test(b.name); }
+  // MMD grants
+  const grants = [];
+  for (const m of meshes){ const g = m.geometry.userData.MMD && m.geometry.userData.MMD.grants; if (g) for (const e of g){ if(!e.affectRotation) continue; const t=m.skeleton.bones[e.index], p=m.skeleton.bones[e.parentIndex]; if(t&&p) grants.push({t,p,ratio:e.ratio,last:Q()}); } }
+  const center = roles.C.center || roles.C.hips || null;
+  let root = roles.C.root || null;
+  if (!root && center){ let p=center; while(p.parent && set.has(p.parent)) p=p.parent; if (p!==center) root=p; }
+  // foot geometry for tiptoe
+  const feet = {};
+  for (const sd of ['L','R']){ const F=roles[sd].foot; if(!F) continue; const T=roles[sd].toe; let ball=T; if(!ball){ const k=info.get(F).kids; ball=k.length?k[0]:null; }
+    if (ball){ const a=container.worldToLocal(F.getWorldPosition(V())), bl=container.worldToLocal(ball.getWorldPosition(V())); feet[sd]={h:Math.max(0,a.y-bl.y), L:Math.hypot(bl.z-a.z, bl.x-a.x), toe:T}; } }
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, center, root, feet, set, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  headScale(1);
+  undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
+  buildMarkers(); buildBoneList(); select(null);
+  if ($('#pinFeet').checked) capturePins();
+  autoGround();
+  if (kind==='doll') applyDollColor();
+  setView('front', false);
+  $('#load').classList.remove('show');
+}
+
+function computeFingerAxes(H, sd, info){
+  const wp = b => b.getWorldPosition(V());
+  const F = H.fingers;
+  const dirOf = (list, i) => { const b=list[i]; let nx = list[i+1]; if(!nx){ const k=info.get(b).kids; nx=k.length?k[0]:null; } if (nx) return wp(nx).sub(wp(b)).normalize(); return i>0? wp(b).sub(wp(list[i-1])).normalize() : V(sd==='L'?1:-1,0,0); };
+  const a0 = F.index||F.middle, a1 = F.little||F.ring;
+  let across = (a0&&a1&&a0!==a1) ? wp(a1[0]).sub(wp(a0[0])).normalize() : V(0,0,-1);
+  const midL = F.middle||F.index||F.ring||F.little||F.thumb;
+  const dmid = dirOf(midL,0);
+  let n = V().crossVectors(across, dmid).normalize().multiplyScalar(sd==='L'?1:-1);
+  if (n.lengthSq()<0.5) n = V(0,-1,0);
+  H.n = n; H.across = across;
+  H.axes = {};
+  for (const f in F){ const list=F[f]; H.axes[f] = list.map((b,i)=>{ const d=dirOf(list,i); const c=info.get(b);
+      let toward = f==='thumb' ? n.clone().multiplyScalar(0.7).add(across).normalize() : n;
+      const curl = V().crossVectors(d,toward).normalize().applyQuaternion(c.RwI);
+      let spread = null;
+      if (i===0 && f!=='thumb' && f!=='middle'){ const v = across.clone().multiplyScalar(f==='index'?-1:1); spread = V().crossVectors(d,v).normalize().applyQuaternion(c.RwI); }
+      if (i===0 && f==='thumb'){ spread = V().crossVectors(d, across.clone().negate().add(n.clone().multiplyScalar(-0.3))).normalize().applyQuaternion(c.RwI); }
+      return {curl, spread}; }); }
+}
+
+// ---------- markers ----------
+function visBones(){ const all=$('#showAll').checked; return M.bones.filter(b=>{const c=M.info.get(b); return all || c.main;}); }
+function buildMarkers(){
+  if (points){ scene.remove(points, lines); points.geometry.dispose(); lines.geometry.dispose(); }
+  const vb = visBones(); M.vis = vb;
+  const vset = new Set(vb);
+  const pairs = [];
+  for (const b of vb){ let p=b.parent; while(p && M.set.has(p) && !vset.has(p)) p=p.parent; if (p && vset.has(p)) pairs.push(vb.indexOf(p), vb.indexOf(b)); }
+  M.pairs = pairs;
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vb.length*3),3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vb.length*3),3));
+  points = new THREE.Points(pg, ptsMat); points.renderOrder = 998; points.frustumCulled = false;
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pairs.length*3),3));
+  lines = new THREE.LineSegments(lg, linesMat); lines.renderOrder = 997; lines.frustumCulled = false;
+  scene.add(lines, points); applyVis(); colorMarkers();
+}
+const COL = {main:new THREE.Color('#ffffff'), finger:new THREE.Color('#ffe49a'), move:new THREE.Color('#7ee0a8'), sec:new THREE.Color('#b9c0c4'), sel:new THREE.Color('#12a39a'), hov:new THREE.Color('#ff9f43')};
+let hover = null;
+function colorMarkers(){
+  if (!points) return; const a = points.geometry.attributes.color;
+  M.vis.forEach((b,i)=>{ const c=M.info.get(b); const col = b===sel?COL.sel : b===hover?COL.hov : (b===M.center||b===M.root)?COL.move : c.finger?COL.finger : c.main?COL.main:COL.sec; a.setXYZ(i,col.r,col.g,col.b); });
+  a.needsUpdate = true;
+}
+const _v = V();
+function updateMarkers(){
+  if (!points) return; const pa = points.geometry.attributes.position, la = lines.geometry.attributes.position;
+  M.vis.forEach((b,i)=>{ b.getWorldPosition(_v); pa.setXYZ(i,_v.x,_v.y,_v.z); });
+  for (let i=0;i<M.pairs.length;i++){ const j=M.pairs[i]; la.setXYZ(i, pa.getX(j), pa.getY(j), pa.getZ(j)); }
+  pa.needsUpdate = la.needsUpdate = true;
+}
+function applyVis(){ if(!points) return; points.visible = $('#showMarkers').checked; lines.visible = points.visible && $('#showBones').checked; ptsMat.size = +$('#mSize').value; }
+
+// ---------- names ----------
+function dispName(b){
+  const c = M.info.get(b), sd = c.side==='L'?'左':c.side==='R'?'右':'';
+  if (c.role) return sd + ROLE_CN[c.role];
+  if (c.finger){ const list=M.hands[c.side]?.fingers[c.finger]||[]; const i=list.indexOf(b); return sd + FING_CN[c.finger] + (i>=0?' 第'+(i+1)+'节':''); }
+  return b.name || '(无名骨骼)';
+}
+
+// ---------- pose math ----------
+function getDm(b){ const c=M.info.get(b); const d=c.restQ.clone().invert().multiply(b.quaternion); return c.Rw.clone().multiply(d).multiply(c.RwI); }
+function setDm(b, Dm){ const c=M.info.get(b); const d=c.RwI.clone().multiply(Dm).multiply(c.Rw); b.quaternion.copy(c.restQ).multiply(d); }
+function setWorldQ(b, wq){ const pq = b.parent.getWorldQuaternion(Q()); b.quaternion.copy(pq.invert().multiply(wq)); b.updateMatrixWorld(true); }
+function rotateToward(b, from, to){
+  const p = b.getWorldPosition(V()); const v1 = from.clone().sub(p), v2 = to.clone().sub(p);
+  if (v1.lengthSq()<1e-12 || v2.lengthSq()<1e-12) return;
+  const q = Q().setFromUnitVectors(v1.normalize(), v2.normalize());
+  setWorldQ(b, q.multiply(b.getWorldQuaternion(Q())));
+}
+function twoBone(A, B, C, T, pole){
+  M.container.updateMatrixWorld(true);
+  const a=A.getWorldPosition(V()), b=B.getWorldPosition(V()), c=C.getWorldPosition(V());
+  const la=a.distanceTo(b), lb=b.distanceTo(c); if (la<1e-6||lb<1e-6) return;
+  const ad = T.clone().sub(a); let d = ad.length(); const dir = d>1e-6? ad.divideScalar(d) : V(0,-1,0);
+  d = THREE.MathUtils.clamp(d, Math.abs(la-lb)+1e-4, la+lb-1e-4);
+  const m = b.clone().sub(a); let perp = m.clone().addScaledVector(dir, -m.dot(dir));
+  if (perp.length() < 0.06*la){ const pw = pole.clone(); perp = pw.addScaledVector(dir, -pw.dot(dir)); }
+  perp.normalize();
+  const cosA = THREE.MathUtils.clamp((la*la + d*d - lb*lb)/(2*la*d), -1, 1), sinA = Math.sqrt(1-cosA*cosA);
+  const bD = a.clone().addScaledVector(dir, la*cosA).addScaledVector(perp, la*sinA);
+  rotateToward(A, b, bD);
+  rotateToward(B, C.getWorldPosition(V()), a.clone().addScaledVector(dir, d));
+}
+const POLE = { leg: V(0,0,1), arm: V(0,-0.25,-1).normalize() };
+
+function legChain(sd){ const r=M.roles[sd]; return [r.upperLeg, r.lowerLeg, r.foot, r.toe].filter(Boolean); }
+function capturePins(){ if(!M) return; M.container.updateMatrixWorld(true); for (const sd of ['L','R']){ const F=M.roles[sd].foot; pins[sd] = (F && M.roles[sd].upperLeg && M.roles[sd].lowerLeg) ? {pos:M.container.worldToLocal(F.getWorldPosition(V())), q:F.getWorldQuaternion(Q())} : null; } }
+function solveLegs(){ if(!M) return; for (const sd of ['L','R']){ const p=pins[sd]; if(!p) continue; const r=M.roles[sd]; M.container.updateMatrixWorld(true); twoBone(r.upperLeg, r.lowerLeg, r.foot, M.container.localToWorld(p.pos.clone()), POLE.leg); setWorldQ(r.foot, p.q); } }
+function isAbove(b, x){ let p=x.parent; while(p){ if(p===b) return true; p=p.parent; } return false; }
+
+function afterChange(b){
+  if (!M) return;
+  applyGrants();
+  if ($('#pinFeet').checked && b){
+    const legSide = ['L','R'].find(sd=>legChain(sd).includes(b));
+    if (b===M.root || (M.center && isAbove(b, M.center))) capturePins();
+    else if (legSide) capturePin(legSide);
+    else solveLegs();
+  }
+  refreshSel();
+}
+function capturePin(sd){ M.container.updateMatrixWorld(true); const F=M.roles[sd].foot; if(F && pins[sd]) pins[sd]={pos:M.container.worldToLocal(F.getWorldPosition(V())), q:F.getWorldQuaternion(Q())}; }
+function endEdit(){ autoGround(); refreshSel(); }
+
+function applyGrants(){ if(!M) return; const I=Q(); for (const g of M.grants){ const nd = I.clone().slerp(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
+function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(Q().slerp(g.p.quaternion, g.ratio)); }
+
+function autoGround(){
+  if (!M || !$('#autoGround').checked) return;
+  applyGrants(); M.container.updateMatrixWorld(true);
+  const box = skinBox(M.meshes, 2);
+  if (isFinite(box.min.y)) { M.container.position.y -= box.min.y; M.container.updateMatrixWorld(true); }
+}
+
+// ---------- undo ----------
+function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS()}; }
+function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); syncTipUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
+function pushUndo(){ if(!M) return; undoS.push(snap()); if (undoS.length>100) undoS.shift(); redoS.length=0; }
+function undo(){ if(!M||!undoS.length) return toast('没有可撤销的操作'); redoS.push(snap()); restore(undoS.pop()); }
+function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); }
+
+// ---------- selection ----------
+function select(b){
+  sel = b; hover = null;
+  if (b){ tc.attach(b); setTcMode(canMove(b) ? tcMode : 'rotate', true); } else tc.detach();
+  $('#selTag').style.display = b ? 'block' : 'none'; if (b) $('#selTag').textContent = dispName(b);
+  colorMarkers(); buildSelBox(); markList();
+}
+function canMove(b){ return b===M.root || b===M.center || !b.parent || !M.set.has(b.parent); }
+function setTcMode(m, keep){ if (!keep) tcMode = m; tc.setMode(m); tc.setSpace(m==='rotate'?'local':'world'); buildSelBox(true); }
+let slEditing = false;
+function buildSelBox(onlyButtons){
+  const box = $('#selBox');
+  if (!sel || !M){ box.innerHTML = '<div class="empty">在视口里点一个关节点，或在下面的列表里选择。拖动关节点可以直接 IK 拉动肢体。</div>'; return; }
+  if (onlyButtons && box.dataset.for === sel.uuid){ box.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on', x.dataset.mode===tc.mode)); return; }
+  box.dataset.for = sel.uuid;
+  const mv = canMove(sel);
+  box.innerHTML = `<div class="selname"></div><div class="selsub"></div>
+    <div class="row">${mv?'<button data-mode="rotate">旋转 R</button><button data-mode="translate">移动 G</button>':''}<button data-act="focus">聚焦 F</button><button data-act="reset">重置</button><button data-act="resetKids">重置子级</button></div>
+    ${['x','y','z'].map((a,i)=>`<div class="sl"><label>${['X 俯仰','Y 偏转','Z 侧倾'][i]}</label><input type="range" min="-180" max="180" step="0.5" data-ax="${i}"><input type="number" step="0.5" data-axn="${i}"></div>`).join('')}
+    <label class="ck"><input type="checkbox" id="snapRot">旋转手柄吸附 5°</label>`;
+  box.querySelector('.selname').textContent = dispName(sel);
+  box.querySelector('.selsub').textContent = sel.name + (M.info.get(sel).main?'':' · 次要骨骼');
+  box.querySelectorAll('[data-mode]').forEach(x=>{ x.classList.toggle('on', x.dataset.mode===tc.mode); x.onclick=()=>setTcMode(x.dataset.mode); });
+  box.querySelector('[data-act=focus]').onclick = focusSel;
+  box.querySelector('[data-act=reset]').onclick = ()=>{ pushUndo(); resetBone(sel); afterChange(sel); endEdit(); };
+  box.querySelector('[data-act=resetKids]').onclick = ()=>{ pushUndo(); sel.traverse(o=>{ if(M.set.has(o)) resetBone(o); }); afterChange(sel); endEdit(); };
+  const snapCk = box.querySelector('#snapRot'); snapCk.checked = tc.rotationSnap!=null; snapCk.onchange = ()=>tc.setRotationSnap(snapCk.checked?5*DEG:null);
+  const onIn = (i, val) => { if(!slEditing){ pushUndo(); slEditing=true; } const e = new THREE.Euler().setFromQuaternion(getDm(sel),'XYZ'); const arr=[e.x,e.y,e.z]; arr[i]=val*DEG; setDm(sel, Q().setFromEuler(new THREE.Euler(arr[0],arr[1],arr[2],'XYZ'))); afterChange(sel); };
+  box.querySelectorAll('[data-ax]').forEach(r=>{ r.oninput=()=>onIn(+r.dataset.ax, +r.value); r.onchange=()=>{slEditing=false; endEdit();}; });
+  box.querySelectorAll('[data-axn]').forEach(r=>{ r.onchange=()=>{ onIn(+r.dataset.axn, +r.value||0); slEditing=false; endEdit(); }; });
+  refreshSel();
+}
+function refreshSel(){
+  if (!sel || !M) return; const e = new THREE.Euler().setFromQuaternion(getDm(sel),'XYZ'); const v=[e.x,e.y,e.z].map(x=>+(x/DEG).toFixed(1));
+  document.querySelectorAll('#selBox [data-ax]').forEach(r=>{ if(document.activeElement!==r) r.value=v[+r.dataset.ax]; });
+  document.querySelectorAll('#selBox [data-axn]').forEach(r=>{ if(document.activeElement!==r) r.value=v[+r.dataset.axn]; });
+}
+function resetBone(b){ const c=M.info.get(b); b.quaternion.copy(c.restQ); b.position.copy(c.restP); }
+
+function buildBoneList(){
+  const f = $('#boneFilter').value.trim().toLowerCase();
+  const list = $('#boneList'); list.innerHTML = '';
+  const vb = visBones(); const minD = Math.min(...vb.map(b=>M.info.get(b).depth));
+  for (const b of vb){ const n = dispName(b); if (f && !(n.toLowerCase().includes(f) || b.name.toLowerCase().includes(f))) continue;
+    const bt = document.createElement('button'); bt.textContent = n + (n!==b.name && M.kind!=='doll' ? '  · '+b.name : ''); bt.style.paddingLeft = (8 + Math.min(12,M.info.get(b).depth-minD)*10)+'px';
+    if (!M.info.get(b).main) bt.classList.add('sec'); bt._b = b; bt.onclick = ()=>select(b); list.appendChild(bt); }
+  markList();
+}
+function markList(){ document.querySelectorAll('#boneList button').forEach(x=>{ x.classList.toggle('on', x._b===sel); if (x._b===sel) x.scrollIntoView({block:'nearest'}); }); }
+
+// ---------- picking & drag ----------
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+function toNdc(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); return r; }
+function pickMarker(e){
+  if (!M || !points || !points.visible) return null;
+  const r = renderer.domElement.getBoundingClientRect(); const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const rad = (e.pointerType==='touch'?24:13) + ptsMat.size*0.3; let best=null, bd=rad*rad;
+  for (const b of M.vis){ b.getWorldPosition(_v); _v.project(camera); if (_v.z>1||_v.z<-1) continue; const x=(_v.x+1)/2*r.width, y=(1-_v.y)/2*r.height; const d=(x-mx)**2+(y-my)**2; if (d<bd || (d===bd && b===sel)){ bd=d; best=b; } }
+  return best;
+}
+function pickMesh(e){
+  if (!M) return null; toNdc(e); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(M.meshes, false); if (!hits.length) return null;
+  const h = hits[0], m = h.object, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; if (!si) return null;
+  const tally = new Map();
+  for (const vi of [h.face.a,h.face.b,h.face.c]) for (let k=0;k<4;k++){ const w=sw.getComponent(vi,k); if(w>0){ const bi=si.getComponent(vi,k); tally.set(bi,(tally.get(bi)||0)+w); } }
+  let bi=-1, bw=0; tally.forEach((w,i)=>{ if(w>bw){bw=w;bi=i;} });
+  let b = m.skeleton.bones[bi]; const all=$('#showAll').checked;
+  while (b && M.set.has(b) && !(all || M.info.get(b).main)) b = b.parent;
+  return M.set.has(b) ? b : null;
+}
+let drag = null, down = null;
+view.addEventListener('pointerdown', e=>{
+  if (!M || e.button!==0 || tc.dragging || tc.axis!==null) return;
+  const b = pickMarker(e);
+  if (b){ drag = {b, x:e.clientX, y:e.clientY, moved:false}; controls.enabled = false; e.stopPropagation(); renderer.domElement.setPointerCapture(e.pointerId); }
+  else down = {x:e.clientX, y:e.clientY};
+}, true);
+view.addEventListener('pointermove', e=>{
+  if (!M) return;
+  if (drag){
+    if (!drag.moved && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 4) startDrag();
+    if (drag.moved) doDrag(e);
+    return;
+  }
+  if (e.buttons===0 && e.pointerType!=='touch'){ const h = tc.axis!==null ? null : pickMarker(e); if (h!==hover){ hover=h; colorMarkers(); renderer.domElement.style.cursor = h?'grab':''; } }
+});
+view.addEventListener('pointerup', e=>{
+  if (drag){ if (!drag.moved) select(drag.b); else { endEdit(); } drag=null; controls.enabled = true; return; }
+  if (down && Math.hypot(e.clientX-down.x, e.clientY-down.y) < 4 && tc.axis===null && !tc.dragging){ const b = pickMesh(e); select(b); }
+  down = null;
+});
+const plane = new THREE.Plane();
+function startDrag(){
+  pushUndo(); drag.moved = true; renderer.domElement.style.cursor = 'grabbing';
+  const b = drag.b; const c = M.info.get(b); const wp = b.getWorldPosition(V());
+  plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()), wp);
+  drag.keepQ = b.getWorldQuaternion(Q());
+  drag.mode = canMove(b) ? 'move' : (c.role==='hand'||c.role==='foot') ? 'ik' : 'aim';
+  if (drag.mode==='aim'){ let p=b.parent; while(p && M.set.has(p) && !M.info.get(p).main) p=p.parent; drag.aimB = M.set.has(p)?p:b.parent; if (!M.set.has(drag.aimB)) drag.mode='move'; }
+  if (drag.mode==='ik'){ const r = M.roles[c.side]; const up = c.role==='hand'? [r.upperArm, r.lowerArm] : [r.upperLeg, r.lowerLeg]; drag.A = up[0]||b.parent.parent; drag.B = up[1]||b.parent; }
+  drag.off = null; drag.wp0 = wp;
+  if (sel!==b) select(b);
+}
+function doDrag(e){
+  toNdc(e); ray.setFromCamera(ndc, camera); const hit = ray.ray.intersectPlane(plane, V()); if (!hit) return;
+  if (!drag.off) drag.off = drag.wp0.clone().sub(hit);
+  const T = hit.add(drag.off); const b = drag.b; const c = M.info.get(b);
+  if (drag.mode==='move'){ b.parent.updateMatrixWorld(true); b.position.copy(b.parent.worldToLocal(T.clone())); b.updateMatrixWorld(true); afterChange(b); }
+  else if (drag.mode==='ik'){
+    if (c.role==='foot' && $('#pinFeet').checked && pins[c.side]){ pins[c.side].pos.copy(M.container.worldToLocal(T.clone())); solveLegs(); }
+    else { twoBone(drag.A, drag.B, b, T, c.role==='foot'?POLE.leg:POLE.arm); setWorldQ(b, drag.keepQ); }
+    applyGrants(); refreshSel();
+  } else { M.container.updateMatrixWorld(true); rotateToward(drag.aimB, b.getWorldPosition(V()), T); afterChange(drag.aimB); }
+}
+
+tc.addEventListener('mouseDown', ()=>pushUndo());
+tc.addEventListener('objectChange', ()=>{ if (tc.object) afterChange(tc.object); });
+tc.addEventListener('mouseUp', ()=>endEdit());
+
+// ---------- hands ----------
+const HAND_P = {
+  '张开':{c:[0,0,0,0,0], s:0.6}, '放松':{c:[0.15,0.18,0.26,0.34,0.42], s:0.15}, '握拳':{c:[0.75,1,1,1,1], s:0},
+  '握持':{c:[0.45,0.5,0.56,0.62,0.68], s:0.05}, '指向':{c:[0.65,0,1,1,1], s:0}, '剪刀':{c:[0.7,0,0,1,1], s:0.7},
+  '捏取':{c:[0.5,0.55,0.25,0.2,0.15], s:0.1}, '并拢':{c:[0.05,0,0,0,0], s:-0.25}
+};
+const CURL_MAX = {thumb:[30,40,55], other:[78,98,68]};
+const handState = {L:{c:[0,0,0,0,0], s:0}, R:{c:[0,0,0,0,0], s:0}};
+let handSide = 'L';
+function applyHand(sd){
+  const H = M && M.hands[sd]; if (!H) return; const st = handState[sd];
+  FINGERS.forEach((f,fi)=>{ const list=H.fingers[f]; if(!list) return; const mx = f==='thumb'?CURL_MAX.thumb:CURL_MAX.other;
+    const off = list.length===2 && f==='thumb' ? 1 : 0;
+    list.forEach((b,i)=>{ const ax=H.axes[f][i], c=M.info.get(b); const q = c.restQ.clone();
+      if (ax.spread){ const w = f==='thumb'?-0.6 : f==='index'?1 : f==='ring'?0.6 : 1.2; q.multiply(Q().setFromAxisAngle(ax.spread, st.s*14*DEG*w)); }
+      q.multiply(Q().setFromAxisAngle(ax.curl, st.c[fi]*mx[Math.min(2,i+off)]*DEG)); b.quaternion.copy(q); }); });
+}
+function buildHandUI(){
+  $('#handPresets').innerHTML = Object.keys(HAND_P).map(k=>`<button data-hp="${k}">${k}</button>`).join('');
+  $('#fingerSl').innerHTML = FINGERS.map((f,i)=>`<div class="sl"><label>${FING_CN[f]}</label><input type="range" min="0" max="1" step="0.01" data-fi="${i}"><input type="number" min="0" max="100" step="1" data-fin="${i}"></div>`).join('') + `<div class="sl"><label>张开</label><input type="range" min="-0.5" max="1" step="0.01" id="spread"><input type="number" step="1" id="spreadn"></div>`;
+  document.querySelectorAll('[data-hp]').forEach(bt=>bt.onclick=()=>{ if(!M) return; pushUndo(); const p=HAND_P[bt.dataset.hp]; for (const sd of handSides()){ handState[sd]={c:[...p.c], s:p.s}; applyHand(sd); } syncHandUI(); afterChange(null); });
+  const onIn = (fn) => { if(!M) return; if(!slEditing){pushUndo(); slEditing=true;} for (const sd of handSides()){ fn(handState[sd]); applyHand(sd); } syncHandUI(); afterChange(null); };
+  document.querySelectorAll('[data-fi]').forEach(r=>{ r.oninput=()=>onIn(st=>st.c[+r.dataset.fi]=+r.value); r.onchange=()=>slEditing=false; });
+  document.querySelectorAll('[data-fin]').forEach(r=>{ r.onchange=()=>{ onIn(st=>st.c[+r.dataset.fin]=(+r.value||0)/100); slEditing=false; }; });
+  $('#spread').oninput=()=>onIn(st=>st.s=+$('#spread').value); $('#spread').onchange=()=>slEditing=false;
+  $('#spreadn').onchange=()=>{ onIn(st=>st.s=(+$('#spreadn').value||0)/100); slEditing=false; };
+}
+function handSides(){ return $('#handSync').checked ? ['L','R'] : [handSide]; }
+function syncHandUI(){ const st=handState[handSide]; document.querySelectorAll('[data-fi]').forEach(r=>r.value=st.c[+r.dataset.fi]); document.querySelectorAll('[data-fin]').forEach(r=>r.value=Math.round(st.c[+r.dataset.fin]*100)); $('#spread').value=st.s; $('#spreadn').value=Math.round(st.s*100); }
+
+// ---------- body presets ----------
+const BODY_P = {
+  '站立':{L:{upperArm:[0.3,-0.95,0.02], lowerArm:[0.16,-0.97,0.16]}, hand:'放松'},
+  '行走':{L:{upperArm:[0.12,-0.94,-0.3], lowerArm:[0.06,-0.9,0.25], upperLeg:[0,-0.95,0.3], lowerLeg:[0,-0.99,0.06]}, R:{upperArm:[-0.12,-0.93,0.32], lowerArm:[-0.05,-0.72,0.66], upperLeg:[0,-0.97,-0.22], lowerLeg:[0,-0.8,-0.6]}, hand:'放松'},
+  '坐姿':{L:{upperArm:[0.14,-0.93,0.3], lowerArm:[0.03,-0.38,0.92], upperLeg:[0.07,-0.06,1], lowerLeg:[0.03,-1,0.07]}, hand:'放松'},
+  '下蹲':{L:{upperArm:[0.18,-0.45,0.87], lowerArm:[0.02,-0.1,1], upperLeg:[0.32,-0.2,0.92], lowerLeg:[0.06,-0.95,-0.3]}, hand:'放松'},
+  '挥手':{L:{upperArm:[0.78,0.6,0.12], lowerArm:[0.12,0.99,0.05]}, R:{upperArm:[-0.3,-0.95,0.02], lowerArm:[-0.16,-0.97,0.16]}, hand:'张开'},
+  '叉腰':{L:{upperArm:[0.62,-0.66,-0.42], lowerArm:[-0.5,-0.52,0.69]}, hand:'并拢'},
+};
+function aimRole(sd, role, dir){
+  const r = M.roles[sd]; const b = r[role]; if (!b) return;
+  const next = {upperArm:r.lowerArm, lowerArm:r.hand, upperLeg:r.lowerLeg, lowerLeg:r.foot}[role]; if (!next) return;
+  M.container.updateMatrixWorld(true);
+  const p = b.getWorldPosition(V()); rotateToward(b, next.getWorldPosition(V()), p.clone().add(V(...dir).normalize()));
+}
+function applyBody(name){
+  if (!M) return; pushUndo(); const P = BODY_P[name];
+  M.bones.forEach(resetBone); tip.L = tip.R = 0; syncTipUI(); M.container.position.y = 0;
+  for (const sd of ['L','R']){ let def = P[sd] || (P.L && !P.R ? mirrorDef(P.L, sd) : null); if (sd==='R' && !P.R && P.L) def = mirrorDef(P.L,'R'); if (sd==='L' && !P.L && P.R) def = mirrorDef(P.R,'L');
+    if (!def) continue; for (const role of ['upperArm','lowerArm','upperLeg','lowerLeg']) if (def[role]) aimRole(sd, role, def[role]); }
+  if (P.hand){ for (const sd of ['L','R']){ const h=HAND_P[P.hand]; handState[sd]={c:[...h.c], s:h.s}; applyHand(sd); } syncHandUI(); }
+  resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel(); toast(name);
+}
+function mirrorDef(d, sd){ if (sd==='L') return d; const o={}; for (const k in d) o[k]=[-d[k][0], d[k][1], d[k][2]]; return o; }
+
+// ---------- tiptoe ----------
+function setTip(sd, deg){
+  if (!M || !M.roles[sd].foot) return; const F = M.roles[sd].foot, c = M.info.get(F), info = M.feet[sd];
+  const d0 = tip[sd]*DEG, d1 = deg*DEG; tip[sd] = deg;
+  const ax = V(1,0,0).applyQuaternion(c.RwI);
+  F.quaternion.multiply(Q().setFromAxisAngle(ax, d1-d0));
+  if (info && info.toe){ const tc_ = M.info.get(info.toe); info.toe.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0).applyQuaternion(tc_.RwI), -(d1-d0))); }
+  if ($('#pinFeet').checked && pins[sd] && info){ const rise = a => info.h*Math.cos(a) + info.L*Math.sin(a) - info.h; pins[sd].pos.y += rise(d1) - rise(d0); pins[sd].q.multiply(Q().setFromAxisAngle(ax, d1-d0)); solveLegs(); }
+  applyGrants();
+}
+function syncTipUI(){ for (const sd of ['L','R']){ $('#tip'+sd).value = tip[sd]; $('#tip'+sd+'n').value = Math.round(tip[sd]); } }
+for (const sd of ['L','R']){
+  $('#tip'+sd).oninput = e=>{ if(!M) return; if(!slEditing){pushUndo(); slEditing=true;} setTip(sd, +e.target.value); $('#tip'+sd+'n').value=Math.round(tip[sd]); };
+  $('#tip'+sd).onchange = ()=>{ slEditing=false; endEdit(); };
+  $('#tip'+sd+'n').onchange = e=>{ if(!M) return; pushUndo(); setTip(sd, THREE.MathUtils.clamp(+e.target.value||0,0,70)); syncTipUI(); endEdit(); };
+}
+
+// ---------- head size ----------
+function curHS(){ const h = M && M.roles.C.head; return h ? h.scale.x : 1; }
+function headScale(v){ const h = M && M.roles.C.head; if (h) h.scale.setScalar(v); $('#headS').value = v; $('#headSn').value = Math.round(v*100); }
+$('#headS').oninput = ()=>{ if(!M) return; if(!slEditing){ pushUndo(); slEditing=true; } headScale(+$('#headS').value); };
+$('#headS').onchange = ()=>{ slEditing=false; endEdit(); };
+$('#headSn').onchange = ()=>{ if(!M) return; pushUndo(); headScale(THREE.MathUtils.clamp((+$('#headSn').value||100)/100,0.6,1.4)); endEdit(); };
+
+// ---------- mirror ----------
+function sideKey(n){ return n.replace(/左|右/g,'#').replace(/Left|Right/g,'#').replace(/left|right/g,'#').replace(/(^|[_.\s-])[LRlr](?=$|[_.\s-])/g,'$1#'); }
+function counterparts(){ const map = new Map(), byKey = {}; for (const b of M.bones){ const c=M.info.get(b); if(!c.side) continue; const k=sideKey(b.name); (byKey[k] ||= {})[c.side] = b; }
+  for (const k in byKey){ const p=byKey[k]; if (p.L && p.R){ map.set(p.L,p.R); map.set(p.R,p.L); } } return map; }
+const mirQ = q => new THREE.Quaternion(q.x, -q.y, -q.z, q.w);
+function mirror(mode){
+  if (!M) return; pushUndo(); const cp = counterparts(); const D = new Map(M.bones.map(b=>[b, getDm(b)])); const P = new Map(M.bones.map(b=>[b, b.position.clone().sub(M.info.get(b).restP)]));
+  for (const b of M.bones){ const c = M.info.get(b), o = cp.get(b);
+    if (mode==='flip'){ const src = o || b; setDm(b, mirQ(D.get(src))); if (canMove(b) || b===M.center){ const d=P.get(src); b.position.copy(c.restP).add(V(-d.x,d.y,d.z)); } }
+    else { const to = mode==='L2R'?'R':'L'; if (c.side===to && o) setDm(b, mirQ(D.get(o))); }
+  }
+  if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; }
+  else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; }
+  syncTipUI(); syncHandUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel();
+}
+
+// ---------- camera ----------
+let tween = null;
+function fovFromFocal(f){ return 2*Math.atan(12/f)/DEG; }
+function setView(name, anim=true){
+  const t = V(0, 0.85, 0); const D = 0.98/Math.tan(camera.fov*DEG/2);
+  const dirs = {front:[0,0.06,1], back:[0,0.06,-1], left:[1,0.06,0], right:[-1,0.06,0], q34:[0.68,0.18,0.72], high:[0.45,0.9,0.7], low:[0.25,-0.32,1], top:[0,1,0.0005]};
+  const d = V(...dirs[name]).normalize(); let pos = t.clone().addScaledVector(d, D);
+  if (name==='low'){ pos.y = Math.max(0.05, pos.y); t.y = 1.0; }
+  if (name==='top'){ pos = V(0, D*1.05, 0.001); t.set(0,0,0); }
+  moveCam(pos, t, anim);
+}
+function moveCam(pos, t, anim=true){ if (!anim){ camera.position.copy(pos); controls.target.copy(t); controls.update(); return; } tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:t, s:performance.now()}; }
+function focusSel(){ if (!sel) return toast('先选择一个关节'); const p = sel.getWorldPosition(V()); const c=M.info.get(sel);
+  if (c.role==='hand' && M.hands[c.side]){ const fs = Object.values(M.hands[c.side].fingers).flat(); if (fs.length){ const a=V(); fs.forEach(b=>a.add(b.getWorldPosition(V()))); a.divideScalar(fs.length); p.lerp(a, 0.8); } }
+  const dist = (c.finger||c.role==='hand') ? 0.5 : (c.role==='foot'||c.role==='toe'||c.role==='head') ? 0.6 : 1.2;
+  let d = camera.position.clone().sub(controls.target).normalize(); if (c.finger||c.role==='hand') d = V(c.side==='L'?0.5:-0.5, 0.45, 1).normalize(); moveCam(p.clone().addScaledVector(d, dist*Math.tan(13.5*DEG)/Math.tan(camera.fov*DEG/2)), p); }
+function setFocal(f){
+  f = THREE.MathUtils.clamp(f,10,200); const old = camera.fov, nf = fovFromFocal(f);
+  if ($('#dolly').checked){ const d = camera.position.clone().sub(controls.target); const k = Math.tan(old*DEG/2)/Math.tan(nf*DEG/2); camera.position.copy(controls.target).addScaledVector(d, k); }
+  camera.fov = nf; camera.updateProjectionMatrix(); $('#focal').value=f; $('#focaln').value=f;
+}
+$('#views').innerHTML = [['front','正面'],['q34','3/4'],['left','左侧'],['right','右侧'],['back','背面'],['high','俯视'],['low','仰视'],['top','顶视']].map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('#focal').oninput = e=>setFocal(+e.target.value); $('#focaln').onchange = e=>setFocal(+e.target.value||50);
+$('#roll').oninput = e=>{ roll=+e.target.value; $('#rolln').value=roll; }; $('#rolln').onchange = e=>{ roll=THREE.MathUtils.clamp(+e.target.value||0,-45,45); $('#roll').value=roll; };
+
+// ---------- overlay ----------
+function drawOverlay(){
+  const w = ov.clientWidth, h = ov.clientHeight, dpr = Math.min(devicePixelRatio,2);
+  if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
+  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
+  if ($('#ovThirds').checked){ octx.strokeStyle='rgba(20,24,26,.28)'; octx.lineWidth=1; octx.beginPath(); for (const k of [1/3,2/3]){ octx.moveTo(w*k,0); octx.lineTo(w*k,h); octx.moveTo(0,h*k); octx.lineTo(w,h*k);} octx.stroke(); }
+  if ($('#ovHorizon').checked){
+    const fw = camera.getWorldDirection(V()); fw.y = 0; if (fw.lengthSq() < 1e-6) return; fw.normalize(); const rt = V(-fw.z,0,fw.x);
+    const pts = [-0.5,0.5].map(s=>{ const p = camera.position.clone().addScaledVector(fw,1000).addScaledVector(rt,s*1000*0.3); p.project(camera); return [(p.x+1)/2*w, (1-p.y)/2*h, p.z]; });
+    if (pts.some(p=>p[2]>1)) return;
+    const [a,b] = pts; const dx=b[0]-a[0], dy=b[1]-a[1]; const L = Math.hypot(dx,dy)||1; const ux=dx/L, uy=dy/L, E=Math.hypot(w,h)*2;
+    octx.strokeStyle='rgba(18,163,154,.9)'; octx.lineWidth=1.5; octx.setLineDash([8,6]); octx.beginPath(); octx.moveTo(a[0]-ux*E, a[1]-uy*E); octx.lineTo(a[0]+ux*E, a[1]+uy*E); octx.stroke(); octx.setLineDash([]);
+    const t = (8 - a[0])/(ux||1e-6); const ly = a[1]+uy*t; if (ly>14 && ly<h-4){ octx.fillStyle='rgba(11,111,105,.95)'; octx.font='12px "Noto Sans SC",sans-serif'; octx.fillText('视平线', 8, ly-5); }
+  }
+}
+
+// ---------- render loop ----------
+function resize(){ const w=view.clientWidth, h=view.clientHeight; if (!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view);
+function loop(){
+  requestAnimationFrame(loop);
+  if (tween){ const k = Math.min(1,(performance.now()-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
+  controls.update(); if (roll) camera.rotateZ(roll*DEG);
+  if (M){ applyGrants(); if (M.vrm && M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); M.container.updateMatrixWorld(true); updateMarkers(); }
+  renderer.render(scene, camera); drawOverlay();
+}
+
+// ---------- loading ----------
+// 模型文件位置。GitHub 版用原始文件；Claude 网页版因为托管限制用 base64 文本（.b64.txt）。
+const ASSETS = { miku:'models/miku/miku_v2.pmd', girl:'models/vrm/vrm-sample-girl.vrm', seed:'models/vrm/seed-san.vrm' };
+const manager = new THREE.LoadingManager();
+const mmdLoader = new MMDLoader(manager);
+function showLoad(t){ const l=$('#load'); l.textContent=t; l.classList.add('show'); }
+function loadDoll(){ const m = buildDoll(); setupModel(m, [m], 'doll'); }
+function loadMiku(){
+  showLoad('正在加载初音未来…'); manager.setURLModifier(u=>u.replace(/eyeM2\.bmp$/i,'eyeM2.png'));
+  fetchBuf(ASSETS.miku, '正在加载初音未来…').then(buf=>{
+    const data = new MMDParser.Parser().parsePmd(buf, true);
+    const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, 'models/miku/', undefined, e=>console.warn('texture', e));
+    setupMMD(mesh); toast('初音未来（MMD 附带的 v2 模型，作者 Animasa）');
+  }).catch(err=>{ console.error(err); $('#load').classList.remove('show'); toast('模型加载失败'); setSeg('doll'); loadDoll(); });
+}
+function setupMMD(mesh, blobs){ mesh.castShadow = true; setupModel(mesh, [mesh], 'mmd', {strict:true, blobs}); }
+let curModel = 'doll';
+function setSeg(m){ curModel = m; $('#modelSel').value = m; }
+const BUILTIN = {
+  girl:{url:ASSETS.girl, name:'动漫少女', credit:'VRM 示例模型 © 2022 pixiv Inc.（VRM Public License 1.0）'},
+  seed:{url:ASSETS.seed, name:'Seed-san', credit:'Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）'}
+};
+$('#modelSel').onchange = ()=>{ const m = $('#modelSel').value;
+  if (m==='local'){ $('#modelSel').value = curModel; $('#mLocal').classList.add('show'); return; }
+  curModel = m; m==='doll' ? loadDoll() : m==='miku' ? loadMiku() : loadBuiltin(m); };
+function b64ToBuf(t){ const bin = atob(t.trim()); const u8 = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8.buffer; }
+async function fetchBuf(url, label){
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP '+r.status);
+  const total = +r.headers.get('content-length') || 0; let buf;
+  if (!r.body) buf = await r.arrayBuffer();
+  else { const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;){ const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; showLoad(label+' '+(total? Math.round(got/total*100)+'%' : (got/1048576).toFixed(1)+' MB')); }
+    buf = await new Blob(parts).arrayBuffer(); }
+  return url.endsWith('.b64.txt') ? b64ToBuf(new TextDecoder().decode(buf)) : buf;
+}
+async function loadBuiltin(k){
+  const B = BUILTIN[k]; showLoad('正在加载'+B.name+'…'); manager.setURLModifier(u=>u);
+  try { const buf = await fetchBuf(B.url, '正在加载'+B.name+'…'); showLoad('正在解析'+B.name+'…');
+    parseGLTF(buf, '', null, ()=>toast(B.credit)); }
+  catch(err){ console.error(err); $('#load').classList.remove('show'); toast('模型加载失败'); setSeg('doll'); loadDoll(); }
+}
+function parseGLTF(buf, dir, blobs, done){
+  const gl = new GLTFLoader(manager); gl.register(p=>new VRMLoaderPlugin(p));
+  const saved = window.createImageBitmap; try { window.createImageBitmap = undefined; } catch {}
+  gl.parse(buf, dir, gltf=>{
+      const meshes=[]; gltf.scene.traverse(o=>{ if(o.isSkinnedMesh) meshes.push(o); if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } });
+      if (!meshes.length){ $('#load').classList.remove('show'); return toast('这个模型没有骨骼，无法摆姿势'); }
+      const vrm = gltf.userData.vrm; let override = null;
+      if (vrm && vrm.humanoid){ override = new Map(); for (const n of Object.values(VRMHumanBoneName)){ const node = vrm.humanoid.getRawBoneNode(n); if (node) override.set(node, n); } if (override.size < 10) override = null; }
+      setupModel(gltf.scene, meshes, 'gltf', {blobs: blobs||[], override, vrm}); done && done(); },
+    err=>{ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); });
+  try { window.createImageBitmap = saved; } catch {}
+}
+$('#localClose').onclick = ()=>$('#mLocal').classList.remove('show');
+$('#bPickDir').onclick = ()=>$('#fDir').click();
+$('#bPickFiles').onclick = ()=>$('#fFiles').click();
+const fromInput = inp => [...inp.files].map(f=>({file:f, path:f.webkitRelativePath||f.name}));
+$('#fDir').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
+$('#fFiles').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
+const np = p => { let s=p; try{ s=decodeURIComponent(p); }catch{} return s.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\/\.\//g,'/').toLowerCase(); };
+async function loadLocal(items){
+  $('#mLocal').classList.remove('show'); if (!items.length) return;
+  const order = ['pmx','pmd','vrm','glb','gltf'];
+  const main = items.filter(it=>order.includes(it.path.split('.').pop().toLowerCase())).sort((a,b)=>order.indexOf(a.path.split('.').pop().toLowerCase())-order.indexOf(b.path.split('.').pop().toLowerCase()))[0];
+  if (!main) return toast('没找到 PMX / PMD / VRM / GLB / GLTF 文件');
+  showLoad('正在读取 '+main.file.name+'…');
+  const blobs = [], full = new Map(), base = new Map();
+  for (const it of items){ const u = URL.createObjectURL(it.file); blobs.push(u); const k=np(it.path); full.set(k,u); base.set(k.split('/').pop(), u); }
+  manager.setURLModifier(url=>{ if (/^(data|blob):/.test(url)) return url; const u=np(url); if (full.has(u)) return full.get(u); for (const [k,v] of full) if (u.endsWith('/'+k) || k.endsWith('/'+u)) return v; return base.get(u.split('/').pop()) || url; });
+  const ext = main.path.split('.').pop().toLowerCase(); const dir = main.path.includes('/') ? main.path.slice(0, main.path.lastIndexOf('/')+1) : '';
+  try {
+    const buf = await main.file.arrayBuffer();
+    if (ext==='pmx'||ext==='pmd'){
+      const parser = new MMDParser.Parser(); const data = ext==='pmd' ? parser.parsePmd(buf, true) : parser.parsePmx(buf, true);
+      const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, dir, undefined, e=>console.warn('texture', e));
+      setupMMD(mesh, blobs); setSeg('local'); toast('已加载 '+main.file.name);
+    } else {
+      parseGLTF(buf, dir, blobs, ()=>{ setSeg('local'); toast('已加载 '+main.file.name); });
+    }
+  } catch(err){ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); }
+}
+view.addEventListener('dragover', e=>e.preventDefault());
+view.addEventListener('drop', async e=>{
+  e.preventDefault(); const items = [];
+  const walk = (entry, path) => new Promise(res=>{ if (entry.isFile) entry.file(f=>{ items.push({file:f, path:path+f.name}); res(); }, ()=>res());
+    else if (entry.isDirectory){ const rd=entry.createReader(); const all=[]; const next=()=>rd.readEntries(es=>{ if(!es.length){ Promise.all(all.map(x=>walk(x, path+entry.name+'/'))).then(res); } else { all.push(...es); next(); } }, ()=>res()); next(); } else res(); });
+  const ents = [...e.dataTransfer.items].map(i=>i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (ents.length) await Promise.all(ents.map(en=>walk(en,''))); else [...e.dataTransfer.files].forEach(f=>items.push({file:f, path:f.name}));
+  loadLocal(items);
+});
+
+// ---------- save / load ----------
+function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS()};
+  for (const b of M.bones){ const c=M.info.get(b); const dq = 1-Math.abs(b.quaternion.dot(c.restQ)); const dp = b.position.distanceTo(c.restP);
+    if (dq>1e-7 || dp>1e-6) o.bones[b.name] = [...b.quaternion.toArray().map(x=>+x.toFixed(6)), ...(dp>1e-6? b.position.toArray().map(x=>+x.toFixed(6)) : [])]; }
+  if ($('#withCam').checked) o.camera = {p:camera.position.toArray(), t:controls.target.toArray(), fov:camera.fov, roll};
+  return o; }
+function applyPose(o){
+  if (!M || !o || !o.bones) throw new Error('格式不对'); pushUndo();
+  const byName = new Map(M.bones.map(b=>[b.name,b])); let n=0;
+  M.bones.forEach(resetBone);
+  for (const k in o.bones){ const b = byName.get(k); if (!b) continue; const a=o.bones[k]; b.quaternion.fromArray(a); if (a.length>=7) b.position.fromArray(a,4); n++; }
+  if (o.tip) Object.assign(tip, o.tip); if (o.headScale) headScale(o.headScale); if (o.hands) Object.assign(handState, JSON.parse(JSON.stringify(o.hands)));
+  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); resyncGrants();
+  if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
+  M.container.updateMatrixWorld(true); autoGround(); capturePins(); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
+}
+const store = { get(){ try { return JSON.parse(localStorage.getItem('posedoll.slots')||'[]'); } catch { return []; } }, set(v){ try { localStorage.setItem('posedoll.slots', JSON.stringify(v)); return true; } catch { toast('浏览器不允许本地保存，请用 JSON 导出'); return false; } } };
+function renderSlots(){ const s = store.get(); const el = $('#slots'); el.innerHTML = s.length ? '' : '<p class="empty">还没有保存的姿势。</p>';
+  s.forEach((x,i)=>{ const d=document.createElement('div'); d.className='slot'; const sp=document.createElement('span'); sp.textContent=x.name; const sm=document.createElement('small'); sm.textContent=x.when+' · '+({doll:'木偶',mmd:'MMD',gltf:'VRM/GLTF'}[x.data.model]||'');
+    const l=document.createElement('button'); l.textContent='载入'; l.onclick=()=>{ try{ applyPose(x.data); }catch(e){ toast(e.message); } };
+    const del=document.createElement('button'); del.textContent='删除'; del.onclick=()=>{ const a=store.get(); a.splice(i,1); store.set(a); renderSlots(); };
+    d.append(sp, sm, l, del); el.appendChild(d); }); }
+$('#bSave').onclick = ()=>{ if(!M) return; const a=store.get(); const now=new Date(); const when=`${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`; a.unshift({name:$('#slotName').value.trim()||'姿势 '+(a.length+1), when, data:poseJSON()}); if (store.set(a)){ $('#slotName').value=''; renderSlots(); toast('已保存'); } };
+$('#bCopy').onclick = async ()=>{ if(!M) return; const t = JSON.stringify(poseJSON()); $('#json').value = t; try { await navigator.clipboard.writeText(t); toast('已复制到剪贴板'); } catch { $('#json').select(); toast('已放进下方文本框，请手动复制'); } };
+$('#bImport').onclick = ()=>{ try { applyPose(JSON.parse($('#json').value)); } catch(e){ toast('导入失败：'+e.message); } };
+$('#bImportFile').onclick = ()=>$('#fJson').click();
+$('#fJson').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; try { applyPose(JSON.parse(await f.text())); } catch(err){ toast('导入失败：'+err.message); } e.target.value=''; };
+
+// ---------- screenshot ----------
+function shot(){
+  const clean = $('#shotClean').checked; const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
+  if (clean){ if(points){points.visible=false; lines.visible=false;} tc.visible=false; grid.visible=false; }
+  renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/png');
+  if (points){ points.visible=vis[0]; lines.visible=vis[1]; } tc.visible=vis[2]; grid.visible=vis[3];
+  $('#shotImg').src = url; $('#mShot').classList.add('show');
+}
+$('#bShot').onclick = shot; $('#shotRe').onclick = shot; $('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
+
+// ---------- misc UI ----------
+let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800); }
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on', p.id==='p-'+b.dataset.t)); });
+document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide=b.dataset.h; document.querySelectorAll('#handSeg button').forEach(x=>x.classList.toggle('on',x===b)); syncHandUI(); });
+$('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
+document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); M.container.position.y=0; resyncGrants(); autoGround(); capturePins(); refreshSel(); };
+$('#bMirror').onclick = ()=>mirror('flip'); $('#bMirror2').onclick = ()=>mirror('flip'); $('#bL2R').onclick = ()=>mirror('L2R'); $('#bR2L').onclick = ()=>mirror('R2L');
+$('#pinFeet').onchange = ()=>{ if ($('#pinFeet').checked) capturePins(); else pins.L = pins.R = null; };
+$('#autoGround').onchange = ()=>{ if ($('#autoGround').checked){ pushUndo(); autoGround(); } };
+$('#showAll').onchange = ()=>{ if(!M) return; buildMarkers(); buildBoneList(); };
+$('#boneFilter').oninput = ()=>M && buildBoneList();
+for (const id of ['showMarkers','showBones']) $('#'+id).onchange = applyVis;
+$('#ovGrid').onchange = ()=>grid.visible = $('#ovGrid').checked;
+$('#shadow').onchange = ()=>{ key.castShadow = $('#shadow').checked; ground.visible = $('#shadow').checked; };
+$('#bg').oninput = e=>{ scene.background.set(e.target.value); view.style.background = e.target.value; };
+function applyDollColor(){ if (M && M.kind==='doll') M.meshes[0].material.color.set($('#dollColor').value); }
+$('#dollColor').oninput = applyDollColor;
+const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
+pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
+$('#hintX').onclick = ()=>$('#hint').remove();
+addEventListener('keydown', e=>{
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type!=='range' && document.activeElement.type!=='checkbox') return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey||e.metaKey) && k==='z'){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey||e.metaKey) && k==='y'){ e.preventDefault(); redo(); }
+  else if (e.ctrlKey||e.metaKey||e.altKey) return;
+  else if (k==='r' && sel) setTcMode('rotate');
+  else if ((k==='g'||k==='t') && sel && canMove(sel)) setTcMode('translate');
+  else if (k==='f') focusSel();
+  else if (k==='h'){ $('#showMarkers').checked = !$('#showMarkers').checked; applyVis(); }
+  else if (k==='escape') select(null);
+});
+
+buildHandUI(); syncHandUI(); setLight(); renderSlots(); resize();
+setFocal(50);
+loadDoll();
+loop();
+window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins };
+}
+</script>
+</body>
+</html>
