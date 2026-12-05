@@ -61,6 +61,8 @@ h3:first-child{margin-top:0}
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .sl{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin-bottom:6px}
 .sl label{font-size:13px;color:var(--mute)}
+#exprList .sl{grid-template-columns:7.6em minmax(0,1fr) 3.8em}
+#exprList .sl label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sl input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:3px 4px;font-size:13px;text-align:right}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .ck{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
@@ -125,6 +127,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <nav class="tabs" id="tabs">
       <button data-t="joint" class="on">关节</button>
       <button data-t="hand">手</button>
+      <button data-t="face">面部</button>
       <button data-t="body">身体</button>
       <button data-t="cam">视角</button>
       <button data-t="scene">场景</button>
@@ -147,6 +150,26 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
       <h3>手指弯曲</h3>
       <div id="fingerSl"></div>
       <p class="note">需要更细的调整：在「关节」里点选单个指节，用旋转手柄或 XYZ 数值微调。把镜头贴近手部（选中手腕后按 <kbd>F</kbd>）。</p>
+    </section>
+
+    <section class="pane" id="p-face">
+      <h3>视线（眼球方向）</h3>
+      <div id="eyeCtrl">
+        <div class="sl"><label>左右 °</label><input type="range" id="eyeY" min="-30" max="30" step="0.5" value="0"><input type="number" id="eyeYn" step="1" value="0"></div>
+        <div class="sl"><label>上下 °</label><input type="range" id="eyeP" min="-25" max="25" step="0.5" value="0"><input type="number" id="eyePn" step="1" value="0"></div>
+        <div class="grid4">
+          <button id="bEyeCenter">正面</button>
+          <button id="bEyeL">看左</button>
+          <button id="bEyeR">看右</button>
+          <button id="bEyeCam">看镜头</button>
+        </div>
+      </div>
+      <p class="empty" id="eyeEmpty" hidden>当前模型没有眼球骨骼。</p>
+      <h3>表情预设</h3>
+      <div class="grid4" id="facePresets"></div>
+      <h3>表情微调（Morph）</h3>
+      <div class="row"><input class="txt" id="exprFilter" placeholder="搜索表情…" style="flex:1"><button id="bExprReset">重置</button></div>
+      <div id="exprList" style="max-height:360px;overflow-y:auto;padding-right:2px"></div>
     </section>
 
     <section class="pane" id="p-body">
@@ -288,18 +311,18 @@ const undoS = [], redoS = [];
 const tip = {L:0, R:0};
 const pins = {L:null, R:null};
 
-const ROLE_CN = {root:'全身',center:'重心',hips:'胯部',pelvis:'下半身',spine:'腰',chest:'胸',upperChest:'上胸',neck:'脖子',head:'头',shoulder:'肩',upperArm:'上臂',lowerArm:'前臂',hand:'手腕',upperLeg:'大腿',lowerLeg:'小腿',foot:'脚踝',toe:'脚趾'};
+const ROLE_CN = {root:'全身',center:'重心',hips:'胯部',pelvis:'下半身',spine:'腰',chest:'胸',upperChest:'上胸',neck:'脖子',head:'头',eye:'眼',shoulder:'肩',upperArm:'上臂',lowerArm:'前臂',hand:'手腕',upperLeg:'大腿',lowerLeg:'小腿',foot:'脚踝',toe:'脚尖'};
 const FING_CN = {thumb:'拇指',index:'食指',middle:'中指',ring:'无名指',little:'小指'};
 const FINGERS = ['thumb','index','middle','ring','little'];
 const TABLE = {
   root:['root','全ての親','armature'], center:['センター','center'], hips:['hips','pelvis'], pelvis:['下半身'],
   spine:['spine','上半身','spine01'], chest:['chest','spine1','上半身2','spine02'], upperChest:['upperchest','spine2','上半身3'],
-  neck:['neck','首'], head:['head','頭'],
+  neck:['neck','首'], head:['head','頭'], eye:['eye','目'],
   shoulder:['shoulder','肩','clavicle'], upperArm:['upperarm','arm','腕'], lowerArm:['lowerarm','forearm','ひじ','elbow'], hand:['hand','手首','wrist'],
-  upperLeg:['upperleg','upleg','thigh','足'], lowerLeg:['lowerleg','leg','calf','shin','ひざ','knee'], foot:['foot','足首','ankle'], toe:['toes','toe','toebase','足先ex']
+  upperLeg:['upperleg','upleg','thigh','足'], lowerLeg:['lowerleg','leg','calf','shin','ひざ','knee'], foot:['foot','足首','ankle'], toe:['toes','toe','toebase','足先ex','つま先']
 };
 const LOOK = {}; for (const r in TABLE) for (const n of TABLE[r]) LOOK[n] = r;
-const SIDED = new Set(['shoulder','upperArm','lowerArm','hand','upperLeg','lowerLeg','foot','toe']);
+const SIDED = new Set(['eye','shoulder','upperArm','lowerArm','hand','upperLeg','lowerLeg','foot','toe']);
 
 function classify(name){
   const raw = name.toLowerCase();
@@ -311,7 +334,7 @@ function classify(name){
   const base = s.replace(/左|右|left|right/g,'').replace(/(^|[_.\s-])[lr](?=$|[_.\s-])/g,'$1').replace(/[_.\s:\-]/g,'');
   const out = {side, role:null, finger:null, helper:false};
   if (/^j_(sec|adj)_/.test(raw)) { out.helper = true; return out; }
-  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|^目$|eye|ダミー|dummy/.test(base)) { out.helper = true; return out; }
+  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|ダミー|dummy/.test(base)) { out.helper = true; return out; }
   const r = LOOK[base];
   if (r && (!SIDED.has(r) || side)) { out.role = r; return out; }
   if (/先|end|tip|nub/.test(base)) { out.helper = true; return out; }
@@ -401,12 +424,22 @@ function setupModel(obj, meshes, kind, extra={}){
   // depth
   for (const b of bones){ let d=0, p=b.parent; while(p){ if(set.has(p)) d++; p=p.parent; } info.get(b).depth = d; }
   const kids = b => b.children.filter(c=>set.has(c));
+  // skinned bones (for preferring weighted toe/eye candidates)
+  const skinned = new Set();
+  for (const m of meshes){
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    if (!si || !sw) continue;
+    const step = Math.max(1, Math.floor(si.count / 12000));
+    for (let i = 0; i < si.count; i += step) for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0.01) skinned.add(m.skeleton.bones[si.getComponent(i, k)]);
+  }
   // roles
   const roles = {L:{},R:{},C:{}};
+  const toeScore = b => (skinned.has(b) ? 100 : 0) + (b.parent && info.get(b.parent)?.role === 'foot' ? 20 : 0) - info.get(b).depth;
   for (const b of bones){ const c=info.get(b); if(!c.role) continue;
-    if (c.role==='toe' && kids(b).length===0 && !/toe/i.test(b.name)) { c.role=null; c.helper=true; continue; }
     const tgt = SIDED.has(c.role)? roles[c.side] : roles.C;
-    if (!tgt[c.role] || info.get(tgt[c.role]).depth > c.depth) tgt[c.role] = b; }
+    if (!tgt[c.role]) tgt[c.role] = b;
+    else if (c.role === 'toe'){ if (toeScore(b) > toeScore(tgt[c.role])) tgt[c.role] = b; }
+    else if (info.get(tgt[c.role]).depth > c.depth) tgt[c.role] = b; }
   for (const b of bones){ const c=info.get(b); if (c.role){ const tgt = SIDED.has(c.role)?roles[c.side]:roles.C; if (tgt[c.role]!==b){ c.role=null; } } }
   // facing: character's left should be +X
   container.updateMatrixWorld(true);
@@ -438,9 +471,11 @@ function setupModel(obj, meshes, kind, extra={}){
   const feet = {};
   for (const sd of ['L','R']){ const F=roles[sd].foot; if(!F) continue; const T=roles[sd].toe; let ball=T; if(!ball){ const k=info.get(F).kids; ball=k.length?k[0]:null; }
     if (ball){ const a=container.worldToLocal(F.getWorldPosition(V())), bl=container.worldToLocal(ball.getWorldPosition(V())); feet[sd]={h:Math.max(0,a.y-bl.y), L:Math.hypot(bl.z-a.z, bl.x-a.x), toe:T}; } }
-  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, center, root, feet, set, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  const {exprs, exprMap} = collectExprs(meshes, extra.vrm);
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
   headScale(1);
   undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
+  eyeState.yaw = 0; eyeState.pitch = 0; buildFacePanel();
   buildMarkers(); buildBoneList(); select(null);
   if ($('#pinFeet').checked) capturePins();
   autoGround();
@@ -570,8 +605,8 @@ function autoGround(){
 }
 
 // ---------- undo ----------
-function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS()}; }
-function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); syncTipUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
+function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS(), eye:{...eyeState}, expr:getExprSnap()}; }
+function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, s.eye); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
 function pushUndo(){ if(!M) return; undoS.push(snap()); if (undoS.length>100) undoS.shift(); redoS.length=0; }
 function undo(){ if(!M||!undoS.length) return toast('没有可撤销的操作'); redoS.push(snap()); restore(undoS.pop()); }
 function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); }
@@ -775,6 +810,146 @@ $('#headS').oninput = ()=>{ if(!M) return; if(!slEditing){ pushUndo(); slEditing
 $('#headS').onchange = ()=>{ slEditing=false; endEdit(); };
 $('#headSn').onchange = ()=>{ if(!M) return; pushUndo(); headScale(THREE.MathUtils.clamp((+$('#headSn').value||100)/100,0.6,1.4)); endEdit(); };
 
+// ---------- face (eyes & expressions) ----------
+const eyeState = {yaw:0, pitch:0};
+const MORPH_CN = {
+  'まばたき':'眨眼','笑い':'笑眼','笑い2':'笑眼2','ウィンク':'左眨眼','ウィンク２':'左眨眼2','ウィンク右':'右眨眼','ｳｨﾝｸ右２':'右眨眼2','ｳｨﾝｸ２右':'右眨眼2',
+  '見開き':'睁大眼','ジト目':'半睁眼','じと目':'半睁眼','じと目左':'左半睁','じと目右':'右半睁','瞳小':'小瞳孔','目小':'小瞳孔','><':'><眼','><2':'><眼2',
+  'あ':'嘴 あ','あ2':'嘴 あ2','い':'嘴 い','う':'嘴 う','え':'嘴 え','お':'嘴 お','わ':'大张嘴','わはは':'大笑嘴','にっこり':'微笑嘴','むっ':'嘟嘴','口角サゲ':'撇嘴','ω':'猫嘴','ω2':'猫嘴2',
+  '困る':'困扰眉','怒り':'生气眉','おこ':'生气眉','真面目':'认真眉','真面目2':'认真眉2','キリッ':'认真眉','にこり':'开心眉','にこり2':'开心眉2','まゆ上':'抬眉','まゆ下':'压眉','上':'抬眉','下':'压眉','寄せ':'皱眉',
+  '涙':'眼泪','赤面':'脸红','チーク増し':'红晕','チーク2':'红晕2','桜':'樱花','腕まくり':'卷袖',
+  'happy':'开心','angry':'生气','sad':'难过','relaxed':'放松','surprised':'惊讶','blink':'闭眼','blinkleft':'左眨眼','blinkright':'右眨眼','aa':'嘴 A','ih':'嘴 I','ou':'嘴 U','ee':'嘴 E','oh':'嘴 O','neutral':'默认'
+};
+const FACE_P = {
+  '默认':[],
+  '微笑':[[['笑い','happy'],0.75],[['にっこり','にこり','relaxed'],0.8]],
+  '开心':[[['笑い','happy'],1],[['わはは','わ','あ','aa'],0.7],[['にこり','にっこり'],0.5]],
+  '眨眼':[[['ウィンク','ウィンク２','blinkleft'],1],[['にっこり','happy'],0.5]],
+  '闭眼':[[['まばたき','blink'],1]],
+  '惊讶':[[['見開き','surprised'],1],[['瞳小','目小'],0.45],[['お','あ','oh'],0.7],[['まゆ上','上'],0.8]],
+  '生气':[[['おこ','怒り','angry'],1],[['キリッ','真面目'],0.6],[['むっ','口角サゲ'],0.7]],
+  '困扰':[[['困る','sad'],1],[['涙'],0.6],[['口角サゲ','むっ'],0.4]]
+};
+function collectExprs(meshes, vrm){
+  const exprs = [], exprMap = new Map();
+  if (vrm && vrm.expressionManager && vrm.expressionManager.expressions){
+    for (const e of vrm.expressionManager.expressions){
+      const name = e.expressionName; if (!name || exprMap.has(name.toLowerCase())) continue;
+      const item = {name, get:()=>vrm.expressionManager.getValue(name)||0, set:v=>{ vrm.expressionManager.setValue(name, v); vrm.expressionManager.update(); }};
+      exprs.push(item); exprMap.set(name.toLowerCase(), item);
+    }
+  } else {
+    const byName = new Map();
+    for (const m of meshes){
+      if (!m.morphTargetDictionary || !m.morphTargetInfluences) continue;
+      for (const [name, idx] of Object.entries(m.morphTargetDictionary)){
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push({m, idx});
+      }
+    }
+    for (const [name, refs] of byName){
+      const item = {name, get:()=>refs[0].m.morphTargetInfluences[refs[0].idx]||0, set:v=>{ for (const r of refs) r.m.morphTargetInfluences[r.idx] = v; }};
+      exprs.push(item); exprMap.set(name.toLowerCase(), item);
+    }
+  }
+  return {exprs, exprMap};
+}
+function getExprSnap(){ const o = {}; if (!M) return o; for (const e of M.exprs){ const v = e.get(); if (v > 1e-4) o[e.name] = +v.toFixed(4); } return o; }
+function applyExprSnap(o){ if (!M) return; for (const e of M.exprs) e.set(o && o[e.name] ? o[e.name] : 0); }
+function hasEyes(){ return !!(M && (M.roles.L.eye || M.roles.R.eye)); }
+function applyEye(){
+  if (!M) return;
+  for (const sd of ['L','R']){
+    const b = M.roles[sd].eye; if (!b) continue;
+    const c = M.info.get(b);
+    const axY = V(0,1,0).applyQuaternion(c.RwI), axX = V(1,0,0).applyQuaternion(c.RwI);
+    b.quaternion.copy(c.restQ).multiply(Q().setFromAxisAngle(axY, eyeState.yaw*DEG)).multiply(Q().setFromAxisAngle(axX, -eyeState.pitch*DEG));
+  }
+}
+function syncEyeUI(){
+  $('#eyeY').value = eyeState.yaw; $('#eyeYn').value = Math.round(eyeState.yaw);
+  $('#eyeP').value = eyeState.pitch; $('#eyePn').value = Math.round(eyeState.pitch);
+}
+function setEye(yaw, pitch, record=true){
+  if (!hasEyes()) return;
+  if (record) pushUndo();
+  eyeState.yaw = THREE.MathUtils.clamp(yaw, -30, 30);
+  eyeState.pitch = THREE.MathUtils.clamp(pitch, -25, 25);
+  applyEye(); syncEyeUI(); afterChange(null);
+}
+function lookAtCam(){
+  if (!hasEyes()) return;
+  M.container.updateMatrixWorld(true);
+  const le = M.roles.L.eye, re = M.roles.R.eye;
+  const ep = le && re ? le.getWorldPosition(V()).add(re.getWorldPosition(V())).multiplyScalar(0.5) : (le||re).getWorldPosition(V());
+  const h = M.roles.C.head || (le||re).parent;
+  const dirW = camera.position.clone().sub(ep).normalize();
+  const hDelta = h && M.info.has(h) ? h.getWorldQuaternion(Q()).multiply(M.info.get(h).RwI) : Q();
+  const dirL = dirW.applyQuaternion(hDelta.invert());
+  const z = Math.max(0.08, dirL.z);
+  const yaw = Math.atan2(dirL.x, z) / DEG;
+  const pitch = Math.atan2(dirL.y, Math.hypot(dirL.x, z)) / DEG;
+  setEye(yaw, pitch, true); toast('已看向镜头');
+}
+function exprLabel(n){ const cn = MORPH_CN[n] || MORPH_CN[n.toLowerCase()]; return cn ? cn + ' · ' + n : n; }
+function buildFacePanel(){
+  const okEye = hasEyes();
+  $('#eyeCtrl').hidden = !okEye; $('#eyeEmpty').hidden = okEye;
+  syncEyeUI();
+  renderExprList();
+}
+function renderExprList(){
+  const list = $('#exprList'); list.innerHTML = '';
+  if (!M || !M.exprs.length){ list.innerHTML = '<p class="empty">当前模型没有可调表情（Morph）。</p>'; return; }
+  const q = $('#exprFilter').value.trim().toLowerCase();
+  let shown = 0;
+  for (const e of M.exprs){
+    const lbl = exprLabel(e.name);
+    if (q && !lbl.toLowerCase().includes(q) && !e.name.toLowerCase().includes(q)) continue;
+    shown++;
+    const row = document.createElement('div'); row.className = 'sl';
+    const lab = document.createElement('label'); lab.textContent = lbl; lab.title = lbl;
+    const rng = document.createElement('input'); rng.type = 'range'; rng.min = 0; rng.max = 1; rng.step = 0.01; rng.value = e.get(); rng.dataset.expr = e.name;
+    const num = document.createElement('input'); num.type = 'number'; num.min = 0; num.max = 100; num.step = 1; num.value = Math.round(e.get()*100); num.dataset.exprn = e.name;
+    rng.oninput = ()=>{ if (!slEditing){ pushUndo(); slEditing = true; } const v = +rng.value; e.set(v); num.value = Math.round(v*100); };
+    rng.onchange = ()=>{ slEditing = false; };
+    num.onchange = ()=>{ pushUndo(); const v = THREE.MathUtils.clamp((+num.value||0)/100, 0, 1); e.set(v); rng.value = v; num.value = Math.round(v*100); };
+    row.append(lab, rng, num); list.appendChild(row);
+  }
+  if (!shown) list.innerHTML = '<p class="empty">没有匹配的表情。</p>';
+}
+function syncExprUI(){
+  if (!M) return;
+  document.querySelectorAll('#exprList [data-expr]').forEach(r=>{ const e = M.exprMap.get(r.dataset.expr.toLowerCase()); if (e) r.value = e.get(); });
+  document.querySelectorAll('#exprList [data-exprn]').forEach(n=>{ const e = M.exprMap.get(n.dataset.exprn.toLowerCase()); if (e) n.value = Math.round(e.get()*100); });
+}
+function applyFacePreset(name){
+  if (!M || !M.exprs.length) return toast('当前模型没有可调表情');
+  pushUndo();
+  for (const e of M.exprs) e.set(0);
+  const defs = FACE_P[name] || [];
+  let hit = 0;
+  for (const [cands, w] of defs){
+    const found = cands.map(c=>M.exprMap.get(c.toLowerCase())).find(Boolean);
+    if (found){ found.set(w); hit++; }
+  }
+  syncExprUI(); toast(name === '默认' ? '已重置表情' : (hit ? name : '该模型没有匹配此预设的表情'));
+}
+$('#facePresets').innerHTML = Object.keys(FACE_P).map(k=>`<button data-fp="${k}">${k}</button>`).join('');
+document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>applyFacePreset(b.dataset.fp));
+$('#exprFilter').oninput = ()=>renderExprList();
+$('#bExprReset').onclick = ()=>applyFacePreset('默认');
+$('#bEyeCenter').onclick = ()=>setEye(0, 0);
+$('#bEyeL').onclick = ()=>setEye(-18, 0);
+$('#bEyeR').onclick = ()=>setEye(18, 0);
+$('#bEyeCam').onclick = lookAtCam;
+$('#eyeY').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } eyeState.yaw=+e.target.value; applyEye(); $('#eyeYn').value=Math.round(eyeState.yaw); afterChange(null); };
+$('#eyeY').onchange = ()=>{ slEditing=false; };
+$('#eyeYn').onchange = e=>setEye(+e.target.value||0, eyeState.pitch);
+$('#eyeP').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } eyeState.pitch=+e.target.value; applyEye(); $('#eyePn').value=Math.round(eyeState.pitch); afterChange(null); };
+$('#eyeP').onchange = ()=>{ slEditing=false; };
+$('#eyePn').onchange = e=>setEye(eyeState.yaw, +e.target.value||0);
+
 // ---------- mirror ----------
 function sideKey(n){ return n.replace(/左|右/g,'#').replace(/Left|Right/g,'#').replace(/left|right/g,'#').replace(/(^|[_.\s-])[LRlr](?=$|[_.\s-])/g,'$1#'); }
 function counterparts(){ const map = new Map(), byKey = {}; for (const b of M.bones){ const c=M.info.get(b); if(!c.side) continue; const k=sideKey(b.name); (byKey[k] ||= {})[c.side] = b; }
@@ -805,7 +980,7 @@ function setView(name, anim=true){
 function moveCam(pos, t, anim=true){ if (!anim){ camera.position.copy(pos); controls.target.copy(t); controls.update(); return; } tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:t, s:performance.now()}; }
 function focusSel(){ if (!sel) return toast('先选择一个关节'); const p = sel.getWorldPosition(V()); const c=M.info.get(sel);
   if (c.role==='hand' && M.hands[c.side]){ const fs = Object.values(M.hands[c.side].fingers).flat(); if (fs.length){ const a=V(); fs.forEach(b=>a.add(b.getWorldPosition(V()))); a.divideScalar(fs.length); p.lerp(a, 0.8); } }
-  const dist = (c.finger||c.role==='hand') ? 0.5 : (c.role==='foot'||c.role==='toe'||c.role==='head') ? 0.6 : 1.2;
+  const dist = (c.finger||c.role==='hand'||c.role==='eye') ? 0.45 : (c.role==='foot'||c.role==='toe'||c.role==='head') ? 0.6 : 1.2;
   let d = camera.position.clone().sub(controls.target).normalize(); if (c.finger||c.role==='hand') d = V(c.side==='L'?0.5:-0.5, 0.45, 1).normalize(); moveCam(p.clone().addScaledVector(d, dist*Math.tan(13.5*DEG)/Math.tan(camera.fov*DEG/2)), p); }
 function setFocal(f){
   f = THREE.MathUtils.clamp(f,10,200); const old = camera.fov, nf = fovFromFocal(f);
@@ -840,7 +1015,7 @@ function loop(){
   requestAnimationFrame(loop);
   if (tween){ const k = Math.min(1,(performance.now()-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
   controls.update(); if (roll) camera.rotateZ(roll*DEG);
-  if (M){ applyGrants(); if (M.vrm && M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); M.container.updateMatrixWorld(true); updateMarkers(); }
+  if (M){ applyGrants(); if (M.vrm){ if (M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); if (M.vrm.expressionManager) M.vrm.expressionManager.update(); } M.container.updateMatrixWorld(true); updateMarkers(); }
   renderer.render(scene, camera); drawOverlay();
 }
 
@@ -1200,7 +1375,7 @@ view.addEventListener('drop', async e=>{
 });
 
 // ---------- save / load ----------
-function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS()};
+function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS(), eye:{...eyeState}, expr:getExprSnap()};
   for (const b of M.bones){ const c=M.info.get(b); const dq = 1-Math.abs(b.quaternion.dot(c.restQ)); const dp = b.position.distanceTo(c.restP);
     if (dq>1e-7 || dp>1e-6) o.bones[b.name] = [...b.quaternion.toArray().map(x=>+x.toFixed(6)), ...(dp>1e-6? b.position.toArray().map(x=>+x.toFixed(6)) : [])]; }
   if ($('#withCam').checked) o.camera = {p:camera.position.toArray(), t:controls.target.toArray(), fov:camera.fov, roll};
@@ -1211,7 +1386,9 @@ function applyPose(o){
   M.bones.forEach(resetBone);
   for (const k in o.bones){ const b = byName.get(k); if (!b) continue; const a=o.bones[k]; b.quaternion.fromArray(a); if (a.length>=7) b.position.fromArray(a,4); n++; }
   if (o.tip) Object.assign(tip, o.tip); if (o.headScale) headScale(o.headScale); if (o.hands) Object.assign(handState, JSON.parse(JSON.stringify(o.hands)));
-  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); resyncGrants();
+  if (o.eye) Object.assign(eyeState, o.eye); else { eyeState.yaw = 0; eyeState.pitch = 0; }
+  applyExprSnap(o.expr || {});
+  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); resyncGrants();
   if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
   M.container.updateMatrixWorld(true); autoGround(); capturePins(); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
 }
@@ -1244,7 +1421,7 @@ document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide
 $('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); M.container.position.y=0; resyncGrants(); autoGround(); capturePins(); refreshSel(); };
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); autoGround(); capturePins(); refreshSel(); };
 $('#bMirror').onclick = ()=>mirror('flip'); $('#bMirror2').onclick = ()=>mirror('flip'); $('#bL2R').onclick = ()=>mirror('L2R'); $('#bR2L').onclick = ()=>mirror('R2L');
 $('#pinFeet').onchange = ()=>{ if ($('#pinFeet').checked) capturePins(); else pins.L = pins.R = null; };
 $('#autoGround').onchange = ()=>{ if ($('#autoGround').checked){ pushUndo(); autoGround(); } };
