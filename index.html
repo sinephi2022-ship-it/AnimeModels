@@ -255,6 +255,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
+import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
 import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MMDParser } from 'three/addons/libs/mmdparser.module.js';
@@ -464,6 +465,25 @@ function setupModel(obj, meshes, kind, extra={}){
   // MMD grants
   const grants = [];
   for (const m of meshes){ const g = m.geometry.userData.MMD && m.geometry.userData.MMD.grants; if (g) for (const e of g){ if(!e.affectRotation) continue; const t=m.skeleton.bones[e.index], p=m.skeleton.bones[e.parentIndex]; if(t&&p) grants.push({t,p,ratio:e.ratio,last:Q()}); } }
+  // MMD helper IKs (single-bone deformation/aim helpers such as arm W-bones, sleeves, collar, hips)
+  const ikSolvers = [], ikReset = [];
+  for (const m of meshes){
+    const rawIks = m.geometry.userData.MMD && m.geometry.userData.MMD.iks;
+    if (!rawIks || !rawIks.length) continue;
+    const sb = m.skeleton.bones, kept = [];
+    for (const ik of rawIks){
+      if (!ik.links || ik.links.length !== 1) continue;
+      const targetB = sb[ik.target], linkB = sb[ik.links[0].index];
+      if (!targetB || !linkB) continue;
+      if (!targetB.parent || !set.has(targetB.parent) || targetB.parent === roles.C.root) continue;
+      const lc = info.get(linkB);
+      if (!lc || lc.role || lc.finger) continue;
+      if (/目|eye/i.test(linkB.name) || /目|eye/i.test(targetB.name)) continue;
+      kept.push({...ik, iteration: Math.min(ik.iteration || 10, 12)});
+      if (!ikReset.includes(linkB)) ikReset.push(linkB);
+    }
+    if (kept.length) ikSolvers.push(new CCDIKSolver(m, kept));
+  }
   const center = roles.C.center || roles.C.hips || null;
   let root = roles.C.root || null;
   if (!root && center){ let p=center; while(p.parent && set.has(p.parent)) p=p.parent; if (p!==center) root=p; }
@@ -472,7 +492,7 @@ function setupModel(obj, meshes, kind, extra={}){
   for (const sd of ['L','R']){ const F=roles[sd].foot; if(!F) continue; const T=roles[sd].toe; let ball=T; if(!ball){ const k=info.get(F).kids; ball=k.length?k[0]:null; }
     if (ball){ const a=container.worldToLocal(F.getWorldPosition(V())), bl=container.worldToLocal(ball.getWorldPosition(V())); feet[sd]={h:Math.max(0,a.y-bl.y), L:Math.hypot(bl.z-a.z, bl.x-a.x), toe:T}; } }
   const {exprs, exprMap} = collectExprs(meshes, extra.vrm);
-  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
   headScale(1);
   undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
   eyeState.yaw = 0; eyeState.pitch = 0; buildFacePanel();
@@ -594,7 +614,17 @@ function grantQ(q, ratio){
   const s = ratio < 0 ? q.clone().invert() : q;
   return Q().slerp(s, Math.min(1, Math.abs(ratio)));
 }
-function applyGrants(){ if(!M) return; for (const g of M.grants){ const nd = grantQ(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
+function stepGrants(){ for (const g of M.grants){ const nd = grantQ(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
+function applyGrants(){
+  if (!M) return;
+  stepGrants();
+  if (M.ikSolvers && M.ikSolvers.length){
+    for (const b of M.ikReset) b.quaternion.copy(M.info.get(b).restQ);
+    M.container.updateMatrixWorld(true);
+    for (const s of M.ikSolvers) s.update();
+    stepGrants();
+  }
+}
 function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(grantQ(g.p.quaternion, g.ratio)); }
 
 function autoGround(){
@@ -778,11 +808,11 @@ function aimRole(sd, role, dir){
 }
 function applyBody(name){
   if (!M) return; pushUndo(); const P = BODY_P[name];
-  M.bones.forEach(resetBone); tip.L = tip.R = 0; syncTipUI(); M.container.position.y = 0;
+  M.bones.forEach(resetBone); resyncGrants(); tip.L = tip.R = 0; syncTipUI(); M.container.position.y = 0;
   for (const sd of ['L','R']){ let def = P[sd] || (P.L && !P.R ? mirrorDef(P.L, sd) : null); if (sd==='R' && !P.R && P.L) def = mirrorDef(P.L,'R'); if (sd==='L' && !P.L && P.R) def = mirrorDef(P.R,'L');
     if (!def) continue; for (const role of ['upperArm','lowerArm','upperLeg','lowerLeg']) if (def[role]) aimRole(sd, role, def[role]); }
   if (P.hand){ for (const sd of ['L','R']){ const h=HAND_P[P.hand]; handState[sd]={c:[...h.c], s:h.s}; applyHand(sd); } syncHandUI(); }
-  resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel(); toast(name);
+  applyGrants(); autoGround(); capturePins(); refreshSel(); toast(name);
 }
 function mirrorDef(d, sd){ if (sd==='L') return d; const o={}; for (const k in d) o[k]=[-d[k][0], d[k][1], d[k][2]]; return o; }
 
@@ -1383,12 +1413,13 @@ function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, gro
 function applyPose(o){
   if (!M || !o || !o.bones) throw new Error('格式不对'); pushUndo();
   const byName = new Map(M.bones.map(b=>[b.name,b])); let n=0;
-  M.bones.forEach(resetBone);
+  M.bones.forEach(resetBone); resyncGrants();
   for (const k in o.bones){ const b = byName.get(k); if (!b) continue; const a=o.bones[k]; b.quaternion.fromArray(a); if (a.length>=7) b.position.fromArray(a,4); n++; }
+  for (const g of M.grants) if (o.bones[g.t.name]) g.last.copy(grantQ(g.p.quaternion, g.ratio));
   if (o.tip) Object.assign(tip, o.tip); if (o.headScale) headScale(o.headScale); if (o.hands) Object.assign(handState, JSON.parse(JSON.stringify(o.hands)));
   if (o.eye) Object.assign(eyeState, o.eye); else { eyeState.yaw = 0; eyeState.pitch = 0; }
   applyExprSnap(o.expr || {});
-  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); resyncGrants();
+  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); applyGrants();
   if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
   M.container.updateMatrixWorld(true); autoGround(); capturePins(); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
 }
@@ -1421,7 +1452,7 @@ document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide
 $('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); autoGround(); capturePins(); refreshSel(); };
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel(); };
 $('#bMirror').onclick = ()=>mirror('flip'); $('#bMirror2').onclick = ()=>mirror('flip'); $('#bL2R').onclick = ()=>mirror('L2R'); $('#bR2L').onclick = ()=>mirror('R2L');
 $('#pinFeet').onchange = ()=>{ if ($('#pinFeet').checked) capturePins(); else pins.L = pins.R = null; };
 $('#autoGround').onchange = ()=>{ if ($('#autoGround').checked){ pushUndo(); autoGround(); } };
