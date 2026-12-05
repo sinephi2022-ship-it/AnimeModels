@@ -102,7 +102,8 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <option value="girl">动漫少女（VRM 示例）</option>
     <option value="seed">Seed-san（VRM 示例）</option>
     <option value="miku">初音未来（MMD 经典版）</option>
-    <option value="local">本地模型…</option>
+    <optgroup id="savedGroup" label="本地已保存" hidden></optgroup>
+    <option value="local">导入 / 管理本地模型…</option>
   </select>
   <button id="bUndo" title="撤销 Ctrl+Z">↶ 撤销</button>
   <button id="bRedo" title="重做 Ctrl+Y">↷</button>
@@ -209,14 +210,18 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
 
 <div class="modal" id="mShot"><div class="card"><h2>截图</h2><div class="note">右键图片「另存为」，或长按保存。</div><img id="shotImg" alt="姿势截图"><div class="row"><label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label><span class="sp"></span><button id="shotRe">重新截图</button><button id="shotClose" class="pri">关闭</button></div></div></div>
 
-<div class="modal" id="mLocal"><div class="card"><h2>加载本地模型</h2>
-  <p class="note">支持 <b>PMX / PMD</b>（MMD，选整个模型文件夹才能带上贴图）、<b>VRM</b>、<b>GLB / GLTF</b>。文件只在你的浏览器里读取，不会上传。</p>
-  <p class="note">更精细的初音未来模型（如 YYB、Tda 式）通常不允许二次分发，需要你自己从作者页面下载并遵守其使用条款，然后在这里打开。也可以直接把文件夹拖进视口。</p>
-  <div class="row"><button class="pri" id="bPickDir">选择模型文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">取消</button></div>
+<div class="modal" id="mLocal"><div class="card"><h2>本地模型</h2>
+  <p class="note">支持直接导入 <b>ZIP 压缩包</b>（自动识别日文 Shift-JIS 编码，支持包内多模型）、<b>模型文件夹</b>或单文件（<b>PMX / PMD / VRM / GLB / GLTF</b>）。也可以直接把 ZIP 或文件夹拖进视口。</p>
+  <p class="note">模型仅保存在你的浏览器本地（IndexedDB），不会上传到服务器；使用第三方模型请遵守作者的使用条款。</p>
+  <label class="ck" style="margin-bottom:8px"><input type="checkbox" id="saveLocal" checked>保存到本浏览器（下次打开自动出现在顶部模型列表）</label>
+  <div class="row"><button class="pri" id="bPickZip">选择 ZIP 压缩包</button><button id="bPickDir">选择文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">关闭</button></div>
+  <h3>已保存的本地模型</h3>
+  <div id="savedList"><p class="empty">还没有保存的本地模型。</p></div>
 </div></div>
 
+<input type="file" id="fZip" multiple hidden accept=".zip,application/zip,application/x-zip-compressed">
 <input type="file" id="fDir" webkitdirectory directory multiple hidden>
-<input type="file" id="fFiles" multiple hidden accept=".pmx,.pmd,.vrm,.glb,.gltf,.bin,.png,.jpg,.jpeg,.bmp,.tga,.spa,.sph,.dds">
+<input type="file" id="fFiles" multiple hidden accept=".zip,.pmx,.pmd,.vrm,.glb,.gltf,.bin,.png,.jpg,.jpeg,.bmp,.tga,.spa,.sph,.dds">
 <input type="file" id="fJson" accept=".json,application/json" hidden>
 
 <script type="importmap">
@@ -227,6 +232,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
+import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MMDParser } from 'three/addons/libs/mmdparser.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -305,12 +311,15 @@ function classify(name){
   const base = s.replace(/左|右|left|right/g,'').replace(/(^|[_.\s-])[lr](?=$|[_.\s-])/g,'$1').replace(/[_.\s:\-]/g,'');
   const out = {side, role:null, finger:null, helper:false};
   if (/^j_(sec|adj)_/.test(raw)) { out.helper = true; return out; }
-  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|^目$|eye/.test(base)) { out.helper = true; return out; }
+  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|^目$|eye|ダミー|dummy/.test(base)) { out.helper = true; return out; }
   const r = LOOK[base];
   if (r && (!SIDED.has(r) || side)) { out.role = r; return out; }
   if (/先|end|tip|nub/.test(base)) { out.helper = true; return out; }
   const f = /thumb|親指/.test(base)?'thumb':/index|人指|人差/.test(base)?'index':/middle|中指/.test(base)?'middle':/ring|薬指/.test(base)?'ring':/little|pinky|小指/.test(base)?'little':null;
-  if (f && side) out.finger = f;
+  if (f && side){
+    if (f !== 'thumb' && /0$/.test(base)) { out.helper = true; return out; }
+    out.finger = f;
+  }
   return out;
 }
 
@@ -545,8 +554,13 @@ function afterChange(b){
 function capturePin(sd){ M.container.updateMatrixWorld(true); const F=M.roles[sd].foot; if(F && pins[sd]) pins[sd]={pos:M.container.worldToLocal(F.getWorldPosition(V())), q:F.getWorldQuaternion(Q())}; }
 function endEdit(){ autoGround(); refreshSel(); }
 
-function applyGrants(){ if(!M) return; const I=Q(); for (const g of M.grants){ const nd = I.clone().slerp(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
-function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(Q().slerp(g.p.quaternion, g.ratio)); }
+function grantQ(q, ratio){
+  if (!ratio) return Q();
+  const s = ratio < 0 ? q.clone().invert() : q;
+  return Q().slerp(s, Math.min(1, Math.abs(ratio)));
+}
+function applyGrants(){ if(!M) return; for (const g of M.grants){ const nd = grantQ(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
+function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(grantQ(g.p.quaternion, g.ratio)); }
 
 function autoGround(){
   if (!M || !$('#autoGround').checked) return;
@@ -834,6 +848,7 @@ function loop(){
 // 模型文件位置。GitHub 版用原始文件；Claude 网页版因为托管限制用 base64 文本（.b64.txt）。
 const ASSETS = { miku:'models/miku/miku_v2.pmd', girl:'models/vrm/vrm-sample-girl.vrm', seed:'models/vrm/seed-san.vrm' };
 const manager = new THREE.LoadingManager();
+manager.addHandler(/\.tga$/i, new TGALoader(manager));
 const mmdLoader = new MMDLoader(manager);
 function showLoad(t){ const l=$('#load'); l.textContent=t; l.classList.add('show'); }
 function loadDoll(){ const m = buildDoll(); setupModel(m, [m], 'doll'); }
@@ -845,7 +860,16 @@ function loadMiku(){
     setupMMD(mesh); toast('初音未来（MMD 附带的 v2 模型，作者 Animasa）');
   }).catch(err=>{ console.error(err); $('#load').classList.remove('show'); toast('模型加载失败'); setSeg('doll'); loadDoll(); });
 }
-function setupMMD(mesh, blobs){ mesh.castShadow = true; setupModel(mesh, [mesh], 'mmd', {strict:true, blobs}); }
+function setupMMD(mesh, blobs){
+  mesh.castShadow = true;
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const m of mats){
+    if (!m) continue;
+    if (m.color) m.color.multiplyScalar(m.map ? 0.42 : 0.6);
+    if (m.emissive) m.emissive.multiplyScalar(m.map ? 0.18 : 0.35);
+  }
+  setupModel(mesh, [mesh], 'mmd', {strict:true, blobs});
+}
 let curModel = 'doll';
 function setSeg(m){ curModel = m; $('#modelSel').value = m; }
 const BUILTIN = {
@@ -853,7 +877,8 @@ const BUILTIN = {
   seed:{url:ASSETS.seed, name:'Seed-san', credit:'Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）'}
 };
 $('#modelSel').onchange = ()=>{ const m = $('#modelSel').value;
-  if (m==='local'){ $('#modelSel').value = curModel; $('#mLocal').classList.add('show'); return; }
+  if (m==='local'){ $('#modelSel').value = curModel; renderSavedModels(); $('#mLocal').classList.add('show'); return; }
+  if (m.startsWith('saved:')){ loadSavedModel(m.slice(6)); return; }
   curModel = m; m==='doll' ? loadDoll() : m==='miku' ? loadMiku() : loadBuiltin(m); };
 function b64ToBuf(t){ const bin = atob(t.trim()); const u8 = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8.buffer; }
 async function fetchBuf(url, label){
@@ -883,33 +908,286 @@ function parseGLTF(buf, dir, blobs, done){
     err=>{ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); });
   try { window.createImageBitmap = saved; } catch {}
 }
+
+// ---------- zip extraction (UTF-8 / Shift-JIS) ----------
+function decodeZipName(bytes, utf8){
+  if (utf8) return new TextDecoder('utf-8').decode(bytes);
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
+  catch {
+    try { return new TextDecoder('shift_jis').decode(bytes); }
+    catch { return new TextDecoder('utf-8').decode(bytes); }
+  }
+}
+async function inflateRaw(bytes){
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持内置 ZIP 解压，请先解压后选择文件夹');
+  const ds = new DecompressionStream('deflate-raw');
+  const ab = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(ab);
+}
+async function extractZip(file){
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('无效的 ZIP 文件：' + file.name);
+  const count = dv.getUint16(eocd + 10, true);
+  let pos = dv.getUint32(eocd + 16, true);
+  const items = [];
+  for (let i = 0; i < count; i++){
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
+    const flags = dv.getUint16(pos + 8, true);
+    const method = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const localOff = dv.getUint32(pos + 42, true);
+    const rawPath = decodeZipName(u8.subarray(pos + 46, pos + 46 + nameLen), !!(flags & 0x800)).replace(/\\/g, '/').replace(/^\/+/, '');
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (!rawPath || rawPath.endsWith('/') || /(^|\/)__macosx\//i.test(rawPath) || /\.ds_store$/i.test(rawPath)) continue;
+    if (dv.getUint32(localOff, true) !== 0x04034b50) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const comp = u8.subarray(dataStart, dataStart + compSize);
+    let data;
+    if (method === 0) data = comp.slice();
+    else if (method === 8) data = await inflateRaw(comp);
+    else throw new Error('暂不支持该 ZIP 压缩方式（method ' + method + '），请先解压后选择文件夹');
+    items.push({path: rawPath, blob: new Blob([data])});
+  }
+  const tops = new Set(items.map(it=>it.path.includes('/') ? it.path.split('/')[0] : ''));
+  const top = tops.size === 1 ? [...tops][0] : '';
+  const packName = top || file.name.replace(/\.zip$/i, '');
+  return {packName, items};
+}
+
+// ---------- IndexedDB local model library ----------
+const MODEL_EXTS = ['pmx','pmd','vrm','glb','gltf'];
+const sessionPacks = new Map();
+const sessionModels = new Map();
+let savedModels = [];
+let dbPromise = null;
+function openModelDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((res, rej)=>{
+    if (!window.indexedDB) return rej(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open('posedoll-models', 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if (!db.objectStoreNames.contains('packs')) db.createObjectStore('packs', {keyPath:'id'});
+      if (!db.objectStoreNames.contains('models')) db.createObjectStore('models', {keyPath:'id'});
+    };
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej(req.error);
+  });
+  return dbPromise;
+}
+function idbReq(req){ return new Promise((res, rej)=>{ req.onsuccess = ()=>res(req.result); req.onerror = ()=>rej(req.error); }); }
+async function dbListModels(){
+  try {
+    const db = await openModelDB();
+    const list = await idbReq(db.transaction('models', 'readonly').objectStore('models').getAll());
+    return list.sort((a,b)=>(a.addedAt||0)-(b.addedAt||0));
+  } catch { return []; }
+}
+async function dbGetPack(packId){
+  if (sessionPacks.has(packId)) return sessionPacks.get(packId);
+  const db = await openModelDB();
+  return idbReq(db.transaction('packs', 'readonly').objectStore('packs').get(packId));
+}
+async function dbSavePack(pack, models){
+  const db = await openModelDB();
+  const tx = db.transaction(['packs','models'], 'readwrite');
+  const pStore = tx.objectStore('packs'), mStore = tx.objectStore('models');
+  const existing = await idbReq(mStore.getAll());
+  const names = new Set(models.map(m=>m.name + '\0' + m.mainPath));
+  const touchedPacks = new Set();
+  for (const em of existing){
+    if (names.has(em.name + '\0' + em.mainPath)){ mStore.delete(em.id); touchedPacks.add(em.packId); }
+  }
+  const remain = existing.filter(em=>!names.has(em.name + '\0' + em.mainPath));
+  for (const pid of touchedPacks){
+    if (!remain.some(em=>em.packId === pid)) pStore.delete(pid);
+  }
+  pStore.put(pack);
+  for (const m of models) mStore.put(m);
+  await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error); });
+}
+async function dbDeleteModel(id){
+  if (sessionModels.has(id)){
+    const m = sessionModels.get(id); sessionModels.delete(id);
+    if (![...sessionModels.values()].some(x=>x.packId === m.packId)) sessionPacks.delete(m.packId);
+    return;
+  }
+  const db = await openModelDB();
+  const tx = db.transaction(['packs','models'], 'readwrite');
+  const pStore = tx.objectStore('packs'), mStore = tx.objectStore('models');
+  const target = await idbReq(mStore.get(id));
+  if (target){
+    mStore.delete(id);
+    const rest = (await idbReq(mStore.getAll())).filter(x=>x.id !== id);
+    if (!rest.some(x=>x.packId === target.packId)) pStore.delete(target.packId);
+  }
+  await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error); });
+}
+function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+async function refreshSavedModels(){
+  const persisted = await dbListModels();
+  const temps = [...sessionModels.values()];
+  savedModels = [...persisted, ...temps];
+  const grp = $('#savedGroup');
+  grp.innerHTML = '';
+  grp.hidden = savedModels.length === 0;
+  for (const m of savedModels){
+    const opt = document.createElement('option');
+    opt.value = 'saved:' + m.id;
+    opt.textContent = m.name + (m.temp ? '（仅本次）' : '');
+    grp.appendChild(opt);
+  }
+  if ([...$('#modelSel').options].some(o=>o.value === curModel)) $('#modelSel').value = curModel;
+  renderSavedModels();
+}
+function renderSavedModels(){
+  const el = $('#savedList');
+  if (!savedModels.length){ el.innerHTML = '<p class="empty">还没有保存的本地模型。</p>'; return; }
+  el.innerHTML = '';
+  for (const m of savedModels){
+    const d = document.createElement('div'); d.className = 'slot';
+    const sp = document.createElement('span'); sp.textContent = m.name; sp.title = m.mainPath;
+    const sm = document.createElement('small'); sm.textContent = m.ext.toUpperCase() + (m.temp ? ' · 仅本次' : '');
+    const l = document.createElement('button'); l.textContent = '载入';
+    l.onclick = ()=>{ $('#mLocal').classList.remove('show'); loadSavedModel(m.id); };
+    const del = document.createElement('button'); del.textContent = '删除';
+    del.onclick = async ()=>{
+      await dbDeleteModel(m.id);
+      if (curModel === 'saved:' + m.id){ setSeg('doll'); loadDoll(); }
+      await refreshSavedModels();
+      toast('已删除 ' + m.name);
+    };
+    d.append(sp, sm, l, del); el.appendChild(d);
+  }
+}
+
 $('#localClose').onclick = ()=>$('#mLocal').classList.remove('show');
+$('#bPickZip').onclick = ()=>$('#fZip').click();
 $('#bPickDir').onclick = ()=>$('#fDir').click();
 $('#bPickFiles').onclick = ()=>$('#fFiles').click();
 const fromInput = inp => [...inp.files].map(f=>({file:f, path:f.webkitRelativePath||f.name}));
-$('#fDir').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
-$('#fFiles').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
+$('#fZip').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
+$('#fDir').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
+$('#fFiles').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
 const np = p => { let s=p; try{ s=decodeURIComponent(p); }catch{} return s.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\/\.\//g,'/').toLowerCase(); };
-async function loadLocal(items){
+function findModelsInFiles(files){
+  const list = files.filter(f=>MODEL_EXTS.includes(f.path.split('.').pop().toLowerCase()));
+  return list.sort((a,b)=>{
+    const ea = MODEL_EXTS.indexOf(a.path.split('.').pop().toLowerCase());
+    const eb = MODEL_EXTS.indexOf(b.path.split('.').pop().toLowerCase());
+    if (ea !== eb) return ea - eb;
+    const na = a.path.split('/').pop().replace(/\.[^.]+$/, '');
+    const nb = b.path.split('/').pop().replace(/\.[^.]+$/, '');
+    if (na.length !== nb.length) return na.length - nb.length;
+    return na.localeCompare(nb);
+  });
+}
+async function importLocal(items){
   $('#mLocal').classList.remove('show'); if (!items.length) return;
-  const order = ['pmx','pmd','vrm','glb','gltf'];
-  const main = items.filter(it=>order.includes(it.path.split('.').pop().toLowerCase())).sort((a,b)=>order.indexOf(a.path.split('.').pop().toLowerCase())-order.indexOf(b.path.split('.').pop().toLowerCase()))[0];
-  if (!main) return toast('没找到 PMX / PMD / VRM / GLB / GLTF 文件');
-  showLoad('正在读取 '+main.file.name+'…');
-  const blobs = [], full = new Map(), base = new Map();
-  for (const it of items){ const u = URL.createObjectURL(it.file); blobs.push(u); const k=np(it.path); full.set(k,u); base.set(k.split('/').pop(), u); }
-  manager.setURLModifier(url=>{ if (/^(data|blob):/.test(url)) return url; const u=np(url); if (full.has(u)) return full.get(u); for (const [k,v] of full) if (u.endsWith('/'+k) || k.endsWith('/'+u)) return v; return base.get(u.split('/').pop()) || url; });
-  const ext = main.path.split('.').pop().toLowerCase(); const dir = main.path.includes('/') ? main.path.slice(0, main.path.lastIndexOf('/')+1) : '';
+  const save = $('#saveLocal').checked;
+  const zips = items.filter(it=>/\.zip$/i.test(it.path));
+  const nonZips = items.filter(it=>!/\.zip$/i.test(it.path));
+  const rawPacks = [];
   try {
-    const buf = await main.file.arrayBuffer();
-    if (ext==='pmx'||ext==='pmd'){
-      const parser = new MMDParser.Parser(); const data = ext==='pmd' ? parser.parsePmd(buf, true) : parser.parsePmx(buf, true);
-      const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, dir, undefined, e=>console.warn('texture', e));
-      setupMMD(mesh, blobs); setSeg('local'); toast('已加载 '+main.file.name);
-    } else {
-      parseGLTF(buf, dir, blobs, ()=>{ setSeg('local'); toast('已加载 '+main.file.name); });
+    for (const z of zips){
+      showLoad('正在解压 ' + z.file.name + '…');
+      rawPacks.push(await extractZip(z.file));
     }
-  } catch(err){ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); }
+    if (nonZips.length){
+      const firstPath = nonZips[0].path.replace(/\\/g, '/');
+      const packName = firstPath.includes('/') ? firstPath.split('/')[0] : firstPath.replace(/\.[^.]+$/, '');
+      rawPacks.push({packName, items: nonZips.map(it=>({path: it.path.replace(/\\/g, '/'), blob: it.file}))});
+    }
+    const added = [];
+    let persistedOk = save;
+    const baseTime = Date.now();
+    for (let pi = 0; pi < rawPacks.length; pi++){
+      const rp = rawPacks[pi];
+      const found = findModelsInFiles(rp.items);
+      if (!found.length) continue;
+      const packId = uid();
+      const pack = {id: packId, name: rp.packName, addedAt: baseTime + pi, files: rp.items};
+      const models = found.map((f, idx)=>{
+        const baseName = f.path.split('/').pop();
+        const ext = baseName.split('.').pop().toLowerCase();
+        return {id: uid(), packId, name: baseName.replace(/\.[^.]+$/, ''), mainPath: f.path, ext, addedAt: baseTime + pi*100 + idx};
+      });
+      if (save){
+        showLoad('正在保存到本地浏览器…');
+        try { await dbSavePack(pack, models); }
+        catch(err){ console.warn('IndexedDB save failed', err); persistedOk = false; sessionPacks.set(packId, pack); models.forEach(m=>{ m.temp = true; sessionModels.set(m.id, m); }); }
+      } else {
+        sessionPacks.set(packId, pack);
+        models.forEach(m=>{ m.temp = true; sessionModels.set(m.id, m); });
+      }
+      added.push(...models);
+    }
+    if (!added.length){ $('#load').classList.remove('show'); return toast('没找到 PMX / PMD / VRM / GLB / GLTF 文件'); }
+    await refreshSavedModels();
+    await loadSavedModel(added[0].id, added.length > 1
+      ? `已${persistedOk?'保存':'导入'} ${added.length} 个模型（可在顶部下拉列表切换），当前：${added[0].name}`
+      : `已${persistedOk?'保存并':''}加载 ${added[0].name}`);
+  } catch(err){
+    console.error(err); $('#load').classList.remove('show'); toast('导入失败：' + (err.message || err));
+  }
+}
+async function loadSavedModel(id, customToast){
+  const meta = savedModels.find(m=>m.id === id);
+  if (!meta) return toast('找不到该本地模型');
+  showLoad('正在读取 ' + meta.name + '…');
+  try {
+    const pack = await dbGetPack(meta.packId);
+    if (!pack || !pack.files) throw new Error('模型数据包不存在');
+    await loadPackModel(pack.files, meta, 'saved:' + meta.id, customToast);
+  } catch(err){
+    console.error(err); $('#load').classList.remove('show'); toast('读取失败：' + (err.message || err));
+    setSeg('doll'); loadDoll();
+  }
+}
+async function loadPackModel(files, meta, selKey, customToast){
+  const mainEntry = files.find(f=>f.path === meta.mainPath) || files.find(f=>np(f.path) === np(meta.mainPath));
+  if (!mainEntry) throw new Error('找不到主模型文件：' + meta.mainPath);
+  const dir = meta.mainPath.includes('/') ? meta.mainPath.slice(0, meta.mainPath.lastIndexOf('/') + 1) : '';
+  const dirNorm = np(dir);
+  const blobs = [], full = new Map(), rel = new Map(), base = new Map(), baseDepth = new Map();
+  for (const it of files){
+    const u = URL.createObjectURL(it.blob); blobs.push(u);
+    const k = np(it.path);
+    full.set(k, u);
+    if (dirNorm && k.startsWith(dirNorm)) rel.set(k.slice(dirNorm.length), u);
+    const bn = k.split('/').pop();
+    const depth = (dirNorm && k.startsWith(dirNorm) ? 0 : 100) + k.split('/').length;
+    if (!base.has(bn) || depth < baseDepth.get(bn)){ base.set(bn, u); baseDepth.set(bn, depth); }
+  }
+  manager.setURLModifier(url=>{
+    if (/^(data|blob):/.test(url)) return url;
+    const u = np(url);
+    if (full.has(u)) return full.get(u);
+    if (dirNorm && u.startsWith(dirNorm) && rel.has(u.slice(dirNorm.length))) return rel.get(u.slice(dirNorm.length));
+    if (rel.has(u)) return rel.get(u);
+    for (const [k, v] of full) if (u.endsWith('/'+k) || k.endsWith('/'+u)) return v;
+    return base.get(u.split('/').pop()) || url;
+  });
+  const buf = await mainEntry.blob.arrayBuffer();
+  const doneMsg = customToast || ('已加载 ' + meta.name);
+  if (meta.ext === 'pmx' || meta.ext === 'pmd'){
+    const parser = new MMDParser.Parser();
+    const data = meta.ext === 'pmd' ? parser.parsePmd(buf, true) : parser.parsePmx(buf, true);
+    const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, dir, undefined, e=>console.warn('texture', e));
+    setupMMD(mesh, blobs); setSeg(selKey); toast(doneMsg);
+  } else {
+    parseGLTF(buf, dir, blobs, ()=>{ setSeg(selKey); toast(doneMsg); });
+  }
 }
 view.addEventListener('dragover', e=>e.preventDefault());
 view.addEventListener('drop', async e=>{
@@ -918,7 +1196,7 @@ view.addEventListener('drop', async e=>{
     else if (entry.isDirectory){ const rd=entry.createReader(); const all=[]; const next=()=>rd.readEntries(es=>{ if(!es.length){ Promise.all(all.map(x=>walk(x, path+entry.name+'/'))).then(res); } else { all.push(...es); next(); } }, ()=>res()); next(); } else res(); });
   const ents = [...e.dataTransfer.items].map(i=>i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   if (ents.length) await Promise.all(ents.map(en=>walk(en,''))); else [...e.dataTransfer.files].forEach(f=>items.push({file:f, path:f.name}));
-  loadLocal(items);
+  importLocal(items);
 });
 
 // ---------- save / load ----------
@@ -994,11 +1272,11 @@ addEventListener('keydown', e=>{
   else if (k==='escape') select(null);
 });
 
-buildHandUI(); syncHandUI(); setLight(); renderSlots(); resize();
+buildHandUI(); syncHandUI(); setLight(); renderSlots(); refreshSavedModels(); resize();
 setFocal(50);
 loadDoll();
 loop();
-window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins };
+window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins, importLocal, loadSavedModel, refreshSavedModels };
 }
 </script>
 </body>
