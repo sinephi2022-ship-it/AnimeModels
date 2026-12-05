@@ -7,96 +7,161 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 安静的画室工具——不打扰画画，只在需要时给出精确控制
-   IDEA: 美术用品店里的木质关节人偶 + 绘图板的侧边工具栏
-   PICTURE: 占满屏幕的 3D 视口，人偶本身就是画面
-   COLOUR and TYPE: 浅灰画室底，石墨色文字，一种葱绿色(初音色)做强调；Noto Sans SC
-   LAYOUT: 顶部窄工具条，左侧大视口，右侧 330px 分页面板；窄屏时面板变成底部抽屉 */
+/* VOICE: 安静的画室工具——画面优先，控制项收在一边，需要时精确
+   IDEA: 美术用品店里的木质关节人偶 + 相机取景器（机位、镜头、视平线）
+   PICTURE: 占满屏幕的 3D 视口；右侧竖排的取景器工具条，左上角是选中关节的浮动条
+   COLOUR and TYPE: 浅灰画室底、石墨字、葱绿（初音色）强调；Noto Sans SC，数字用等宽
+   LAYOUT: 顶部窄工具条，视口 + 360px 卡片式面板；面板可收起；窄屏时面板变成底部抽屉 */
 :root{color-scheme:light dark;
-  --bg:light-dark(#f4f5f4,#141617);--panel:light-dark(#fbfbfa,#1b1e20);--ink:light-dark(#1b1e20,#e6e8e9);
-  --mute:light-dark(#646b70,#9aa2a7);--line:light-dark(#dfe2e2,#2c3134);--chip:light-dark(#eceeed,#252a2d);
-  --acc:#12a39a;--acc-ink:light-dark(#0b6f69,#5fd6cd);--warn:#e2553d}
+  --bg:light-dark(#eef0ef,#111315);--panel:light-dark(#fafbfa,#181b1d);--card:light-dark(#ffffff,#202427);
+  --ink:light-dark(#1a1d1f,#e7e9ea);--mute:light-dark(#61686d,#9aa2a7);--line:light-dark(#e1e4e3,#2c3236);
+  --chip:light-dark(#f0f2f1,#262b2e);--chip2:light-dark(#e5e8e7,#30363a);
+  --acc:#12a39a;--acc-ink:light-dark(#0a6d67,#5fd6cd);--acc-soft:light-dark(#dcf3f1,#14343a);
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.07)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--chip);border-radius:8px;min-height:34px;padding:4px 10px;white-space:nowrap}
-button:hover{border-color:var(--acc)}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{cursor:pointer;border:1px solid var(--line);background:var(--chip);border-radius:9px;min-height:34px;padding:4px 11px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .12s,border-color .12s}
+button:hover{background:var(--chip2)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
-.bar h1{font-size:17px;margin:0 8px 0 0;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
-.bar h1 i{width:12px;height:12px;border-radius:50%;background:var(--acc);display:inline-block;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
-.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--acc);color:#fff}
+button.pri:hover{opacity:.9}
+button.ghost{background:transparent;border-color:transparent}
+button.ghost:hover{background:var(--chip)}
+button.ic{padding:0;width:36px}
+.bar{display:flex;align-items:center;gap:6px;height:54px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-right:6px;white-space:nowrap}
+.brand i{width:22px;height:22px;border-radius:7px;background:var(--acc);display:grid;place-items:center}
+.brand i::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.vsep{width:1px;height:24px;background:var(--line);margin:0 4px}
 .sp{flex:1}
-.msel{min-height:34px;border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 8px;max-width:220px}
+.msel{min-height:36px;border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:4px 10px;max-width:230px}
 main{flex:1;display:flex;min-height:0}
 #view{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#d6dadd}
-#view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#view>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ov{pointer-events:none}
-.hint{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px solid var(--line);border-radius:10px;padding:8px 32px 8px 12px;font-size:13px;color:var(--mute);max-width:min(460px,calc(100% - 24px));backdrop-filter:blur(6px)}
+.float{position:absolute;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.vtool{right:12px;top:12px;display:flex;flex-direction:column;padding:4px;gap:2px}
+.vtool button{border:0;background:transparent;min-height:36px;width:44px;padding:0;font-size:13px;border-radius:8px}
+.vtool button:hover{background:var(--chip)}
+.vtool button.on{background:var(--acc);color:#fff}
+.vtool hr{border:0;border-top:1px solid var(--line);margin:3px 4px}
+.selchip{left:12px;top:12px;display:none;align-items:center;gap:2px;padding:4px 4px 4px 12px}
+.selchip.show{display:flex}
+.selchip #selTag{font-weight:700;margin-right:6px;white-space:nowrap}
+.selchip button{border:0;background:transparent;min-height:32px;padding:0 9px;font-size:13px;border-radius:8px}
+.selchip button:hover{background:var(--chip)}
+.selchip button.on{background:var(--acc-soft);color:var(--acc-ink)}
+.status{right:12px;bottom:12px;padding:5px 11px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;border-radius:999px}
+.hint{left:12px;bottom:12px;padding:10px 36px 10px 14px;font-size:13px;color:var(--mute);max-width:min(470px,calc(100% - 180px))}
 .hint b{color:var(--ink);font-weight:600}
-.hint button{position:absolute;right:4px;top:4px;min-height:26px;padding:0 8px;border:0;background:transparent}
-.load{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 60%,transparent);font-weight:600}
+.hint button{position:absolute;right:4px;top:4px;min-height:28px;width:28px;padding:0;border:0;background:transparent}
+.load{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 55%,transparent);font-weight:600}
 .load.show{display:grid}
-.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 14px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
-.toast.show{opacity:1}
-.sel-tag{position:absolute;top:12px;left:12px;background:var(--acc);color:#fff;border-radius:8px;padding:4px 10px;font-weight:600;font-size:13px;display:none}
-aside{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
-.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
-.tabs button{flex:1;border:0;border-radius:0;background:transparent;border-bottom:2px solid transparent;min-height:42px;padding:0 6px}
-.tabs button.on{color:var(--acc-ink);border-bottom-color:var(--acc);background:transparent;font-weight:600}
-.pane{display:none;padding:14px;overflow-y:auto;flex:1}
+.toast{position:absolute;top:14px;left:50%;transform:translate(-50%,-6px);background:var(--ink);color:var(--bg);padding:7px 15px;border-radius:999px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+aside{width:360px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+body.nopanel aside{display:none}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:2px;border-bottom:1px solid var(--line)}
+.tabs button{flex-direction:column;gap:2px;border:0;background:transparent;min-height:50px;padding:4px 0;font-size:12px;color:var(--mute);border-radius:9px}
+.tabs button:hover{background:var(--chip);color:var(--ink)}
+.tabs button.on{background:var(--acc-soft);color:var(--acc-ink);font-weight:600}
+.pane{display:none;padding:12px;overflow-y:auto;flex:1}
 .pane.on{display:block}
-h3{font-size:13px;margin:16px 0 8px;color:var(--mute);font-weight:600}
-h3:first-child{margin-top:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.box>h3{font-size:13px;margin:0 0 10px;font-weight:700;display:flex;align-items:center;gap:8px}
+.box>h3 small{font-weight:400;color:var(--mute);margin-left:auto}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
-.sl{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.4em;gap:8px;align-items:center;margin-bottom:6px}
+.row:last-child{margin-bottom:0}
+.grid2,.grid3,.grid4{display:grid;gap:6px}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid2 button,.grid3 button,.grid4 button{padding:4px 2px}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;min-height:32px;border-radius:8px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.sl{display:grid;grid-template-columns:4.8em minmax(0,1fr) 3.9em;gap:8px;align-items:center;margin-bottom:4px}
 .sl label{font-size:13px;color:var(--mute)}
-.sl input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:3px 4px;font-size:13px;text-align:right}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
-.ck{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
-.ck input{width:18px;height:18px;accent-color:var(--acc)}
-.selbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px;background:var(--bg)}
-.selname{font-weight:700;font-size:16px}
-.selsub{color:var(--mute);font-size:12px;margin-bottom:8px;overflow-wrap:anywhere}
+.sl input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:3px 5px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.sl input[type=number]::-webkit-inner-spin-button{display:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--chip2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--chip2)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--acc)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--acc);margin-top:-6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;border:2px solid var(--acc)}
+.ck{display:flex;align-items:center;gap:9px;min-height:32px;cursor:pointer;font-size:13.5px}
+.ck input{width:17px;height:17px;accent-color:var(--acc);flex:none}
+.selbox .selname{font-weight:700;font-size:16px}
+.selbox .selsub{color:var(--mute);font-size:12px;margin-bottom:8px;overflow-wrap:anywhere}
 .empty{color:var(--mute);font-size:13px}
-#boneList{border:1px solid var(--line);border-radius:8px;max-height:300px;overflow-y:auto;background:var(--bg)}
+#boneList{border:1px solid var(--line);border-radius:9px;max-height:320px;overflow-y:auto;background:var(--bg)}
 #boneList button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;min-height:30px;padding:3px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
-#boneList button.on{background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--ink)}
+#boneList button:hover{background:var(--chip)}
+#boneList button.on{background:var(--acc-soft);color:var(--acc-ink);font-weight:600}
 #boneList button.sec{color:var(--mute)}
-.txt{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px}
+.txt{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 9px}
 textarea.txt{min-height:90px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+select.txt{min-height:34px;padding:4px 8px}
 .slot{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.slot:last-child{border-bottom:0}
 .slot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot small{color:var(--mute)}
-.note{font-size:12px;color:var(--mute);margin:6px 0 10px}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0;line-height:1.55}
 .note a{color:var(--acc-ink)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:20;padding:16px}
+.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sw button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.sw button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.sw input[type=color]{width:34px;height:30px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:20;padding:16px}
 .modal.show{display:grid}
-.card{background:var(--panel);border-radius:14px;padding:16px;max-width:min(720px,100%);max-height:100%;overflow:auto;border:1px solid var(--line)}
-.card img{max-width:100%;max-height:60vh;display:block;border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.card{background:var(--panel);border-radius:16px;padding:18px;max-width:min(720px,100%);max-height:100%;overflow:auto;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.card img{max-width:100%;max-height:60vh;display:block;border-radius:10px;margin:10px 0;border:1px solid var(--line)}
 .card h2{margin:0 0 6px;font-size:18px}
-kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--chip)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;margin:12px 0}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--chip);white-space:nowrap}
+.lbl{display:none}
+@media(min-width:1100px){.lbl{display:inline}}
 @media(max-width:760px){
   main{flex-direction:column}
-  aside{width:auto;height:44vh;border-left:0;border-top:1px solid var(--line)}
-  .bar h1 span{display:none}
+  aside{width:auto;height:46vh;border-left:0;border-top:1px solid var(--line)}
+  .brand span,.vsep{display:none}
+  .msel{max-width:150px}
   .hint{display:none}
+  .tabs button{min-height:44px}
+  .bar{gap:2px;padding:0 8px}
+  #bHelp,.lbl2{display:none}
+  #bShot{padding:0;width:38px}
+  .vtool{flex-direction:row;top:auto;bottom:10px;right:50%;transform:translateX(50%);padding:3px}
+  .vtool button{width:34px;min-height:32px}
+  .vtool hr{border-top:0;border-left:1px solid var(--line);margin:4px 2px}
+  .status{bottom:auto;top:10px;right:10px}
+  .selchip{max-width:calc(100% - 20px);overflow-x:auto}
+  body.nopanel aside{display:none}
 }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7 3 17h5z"/><path d="m16 7 5 10h-5z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-joint" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="12" cy="10" r="2.5"/><circle cx="18" cy="5" r="2"/><path d="m7.6 16 2.8-4m3.3-3.2 2.7-2.3"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v7.5a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 16l-1-2.5a1.5 1.5 0 0 1 2.6-1.4L8 15"/></symbol>
+  <symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M6 9h12M12 9v6m0 0-3 6m3-6 3 6"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v4.5M20.5 12H16"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+</svg>
 <header class="bar">
-  <h1><i></i><span>姿势木偶</span></h1>
+  <div class="brand"><i></i><span>姿势木偶</span></div>
   <select id="modelSel" class="msel" aria-label="选择模型">
     <option value="doll">木偶</option>
     <option value="girl">动漫少女（VRM 示例）</option>
@@ -104,105 +169,126 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <option value="miku">初音未来（MMD 经典版）</option>
     <option value="local">本地模型…</option>
   </select>
-  <button id="bUndo" title="撤销 Ctrl+Z">↶ 撤销</button>
-  <button id="bRedo" title="重做 Ctrl+Y">↷</button>
+  <span class="vsep"></span>
+  <button id="bUndo" class="ghost ic" title="撤销（Ctrl+Z）" aria-label="撤销"><svg class="i"><use href="#i-undo"/></svg></button>
+  <button id="bRedo" class="ghost ic" title="重做（Ctrl+Y）" aria-label="重做"><svg class="i"><use href="#i-redo"/></svg></button>
   <span class="sp"></span>
-  <button id="bMirror" title="左右镜像整个姿势">镜像</button>
-  <button id="bReset" title="恢复初始姿势">重置</button>
-  <button id="bShot" class="pri">截图</button>
+  <button id="bMirror" class="ghost" title="左右镜像整个姿势（M）"><svg class="i"><use href="#i-mirror"/></svg><span class="lbl">镜像</span></button>
+  <button id="bReset" class="ghost" title="恢复初始姿势"><svg class="i"><use href="#i-reset"/></svg><span class="lbl">重置</span></button>
+  <button id="bHelp" class="ghost ic" title="快捷键（?）" aria-label="快捷键"><svg class="i"><use href="#i-help"/></svg></button>
+  <button id="bShot" class="pri" title="截图（P）"><svg class="i"><use href="#i-cam"/></svg><span class="lbl2">截图</span></button>
+  <button id="bPanel" class="ghost ic" title="收起 / 展开面板（Tab）" aria-label="收起面板"><svg class="i"><use href="#i-panel"/></svg></button>
 </header>
 <main>
   <div id="view">
     <canvas id="ov"></canvas>
-    <div class="sel-tag" id="selTag"></div>
+    <div class="float selchip" id="selChip"><span id="selTag"></span>
+      <button data-qa="rotate" title="旋转手柄（R）">旋转</button><button data-qa="translate" title="移动手柄（G）">移动</button>
+      <button data-qa="focus" title="镜头凑近（F）">聚焦</button><button data-qa="reset" title="恢复这个关节">重置</button>
+      <button data-qa="close" title="取消选择（Esc）" aria-label="取消选择">✕</button></div>
+    <div class="float vtool" aria-label="取景">
+      <button data-v="front" title="正面（1）">正</button><button data-v="q34" title="3/4 侧（2）">¾</button>
+      <button data-v="left" title="侧面（3）">侧</button><button data-v="back" title="背面（4）">背</button>
+      <button data-v="high" title="俯视（5）">俯</button><button data-v="low" title="仰视（6）">仰</button>
+      <hr><button id="bFish" title="鱼眼镜头（E）">鱼眼</button><button id="bMk" class="on" title="显示关节点（H）">点</button>
+    </div>
+    <div class="float status" id="status"></div>
     <div class="toast" id="toast"></div>
-    <div class="hint" id="hint"><b>拖动关节点</b>＝IK 拖拽（拖手、脚、头）· <b>单击关节</b>＝旋转手柄 · 左键空白处旋转视角 · 右键平移 · 滚轮朝光标缩放，可以贴到手指前
+    <div class="float hint" id="hint"><b>拖动关节点</b> IK 拉动手脚和重心 · <b>单击关节</b> 出现旋转手柄 · 空白处左键转视角、右键平移、滚轮缩放（可以贴到手指前）· <kbd>?</kbd> 查看快捷键
       <button id="hintX" aria-label="关闭提示">✕</button></div>
     <div class="load" id="load">正在加载…</div>
   </div>
   <aside>
     <nav class="tabs" id="tabs">
-      <button data-t="joint" class="on">关节</button>
-      <button data-t="hand">手</button>
-      <button data-t="body">身体</button>
-      <button data-t="cam">视角</button>
-      <button data-t="scene">场景</button>
-      <button data-t="save">存档</button>
+      <button data-t="joint" class="on"><svg class="i"><use href="#i-joint"/></svg>关节</button>
+      <button data-t="hand"><svg class="i"><use href="#i-hand"/></svg>手</button>
+      <button data-t="body"><svg class="i"><use href="#i-body"/></svg>身体</button>
+      <button data-t="cam"><svg class="i"><use href="#i-lens"/></svg>镜头</button>
+      <button data-t="scene"><svg class="i"><use href="#i-sun"/></svg>场景</button>
+      <button data-t="save"><svg class="i"><use href="#i-save"/></svg>存档</button>
     </nav>
 
     <section class="pane on" id="p-joint">
-      <div class="selbox" id="selBox"><div class="empty">在视口里点一个关节点，或在下面的列表里选择。</div></div>
-      <h3>骨骼列表</h3>
-      <div class="row"><input class="txt" id="boneFilter" placeholder="搜索关节名…"></div>
-      <label class="ck"><input type="checkbox" id="showAll">显示全部骨骼（头发、裙子、辅助骨）</label>
-      <div id="boneList"></div>
+      <div class="box selbox" id="selBox"><div class="empty">在视口里点一个关节点，或在下面的列表里选择。</div></div>
+      <div class="box"><h3>骨骼列表</h3>
+        <div class="row"><input class="txt" id="boneFilter" placeholder="搜索关节名…"></div>
+        <label class="ck"><input type="checkbox" id="showAll">显示全部骨骼（头发、裙子、辅助骨）</label>
+        <div id="boneList"></div></div>
     </section>
 
     <section class="pane" id="p-hand">
-      <div class="seg" style="margin-bottom:10px" id="handSeg"><button data-h="L" class="on" style="flex:1">左手</button><button data-h="R" style="flex:1">右手</button></div>
-      <label class="ck"><input type="checkbox" id="handSync">两只手同步</label>
-      <h3>手势预设</h3>
-      <div class="grid4" id="handPresets"></div>
-      <h3>手指弯曲</h3>
-      <div id="fingerSl"></div>
-      <p class="note">需要更细的调整：在「关节」里点选单个指节，用旋转手柄或 XYZ 数值微调。把镜头贴近手部（选中手腕后按 <kbd>F</kbd>）。</p>
+      <div class="box">
+        <div class="seg" id="handSeg"><button data-h="L" class="on">左手</button><button data-h="R">右手</button></div>
+        <label class="ck" style="margin-top:6px"><input type="checkbox" id="handSync">两只手同步</label></div>
+      <div class="box"><h3>手势预设</h3><div class="grid4" id="handPresets"></div></div>
+      <div class="box"><h3>手指弯曲</h3><div id="fingerSl"></div>
+        <p class="note">要更细：在「关节」里点选单个指节微调。选中手腕后按 <kbd>F</kbd> 镜头会凑近手部。</p></div>
     </section>
 
     <section class="pane" id="p-body">
-      <h3>姿势预设</h3>
-      <div class="grid3" id="bodyPresets"></div>
-      <h3>脚</h3>
-      <label class="ck"><input type="checkbox" id="pinFeet" checked>固定双脚（拖动重心时脚不离地，膝盖自动弯曲）</label>
-      <label class="ck"><input type="checkbox" id="autoGround" checked>自动贴地（最低点落到地面）</label>
-      <div class="sl"><label>左脚踮脚</label><input type="range" id="tipL" min="0" max="70" step="0.5" value="0"><input type="number" id="tipLn" step="1" value="0"></div>
-      <div class="sl"><label>右脚踮脚</label><input type="range" id="tipR" min="0" max="70" step="0.5" value="0"><input type="number" id="tipRn" step="1" value="0"></div>
-      <h3>比例</h3>
-      <div class="sl"><label>头部大小</label><input type="range" id="headS" min="0.6" max="1.4" step="0.01" value="1"><input type="number" id="headSn" step="1" value="100"></div>
-      <p class="note">觉得头太大（比如 MMD 初音），可以调到 80% 左右。</p>
-      <h3>左右</h3>
-      <div class="grid3"><button id="bMirror2">镜像翻转</button><button id="bL2R">左 → 右</button><button id="bR2L">右 → 左</button></div>
-      <p class="note">「左/右」指人物自己的左右。拖动重心（腰部的点）可以下蹲、扭胯；拖动脚可以抬腿迈步。</p>
+      <div class="box"><h3>姿势预设</h3><div class="grid3" id="bodyPresets"></div></div>
+      <div class="box"><h3>脚</h3>
+        <label class="ck"><input type="checkbox" id="pinFeet" checked>固定双脚（拖动重心时膝盖自动弯曲）</label>
+        <label class="ck"><input type="checkbox" id="autoGround" checked>自动贴地</label>
+        <div class="sl"><label>左脚踮脚</label><input type="range" id="tipL" min="0" max="70" step="0.5" value="0"><input type="number" id="tipLn" step="1" value="0"></div>
+        <div class="sl"><label>右脚踮脚</label><input type="range" id="tipR" min="0" max="70" step="0.5" value="0"><input type="number" id="tipRn" step="1" value="0"></div></div>
+      <div class="box"><h3>比例</h3>
+        <div class="sl"><label>头部大小 %</label><input type="range" id="headS" min="0.6" max="1.4" step="0.01" value="1"><input type="number" id="headSn" step="1" value="100"></div>
+        <p class="note">头显得太大（比如 MMD 初音）可以调到 80% 左右。</p></div>
+      <div class="box"><h3>左右</h3>
+        <div class="grid3"><button id="bMirror2">镜像翻转</button><button id="bL2R">左 → 右</button><button id="bR2L">右 → 左</button></div>
+        <p class="note">「左/右」指人物自己的左右。拖动腰部的绿点可以下蹲、扭胯；拖动脚可以抬腿迈步。</p></div>
     </section>
 
     <section class="pane" id="p-cam">
-      <h3>机位</h3>
-      <div class="grid4" id="views"></div>
-      <h3>镜头</h3>
-      <div class="sl"><label>焦距 mm</label><input type="range" id="focal" min="10" max="200" step="1" value="50"><input type="number" id="focaln" value="50"></div>
-      <label class="ck"><input type="checkbox" id="dolly" checked>改焦距时保持人物大小（只改变透视强弱）</label>
-      <div class="sl"><label>倾斜 °</label><input type="range" id="roll" min="-45" max="45" step="0.5" value="0"><input type="number" id="rolln" value="0"></div>
-      <p class="note">广角（14–24mm）+ 贴近 = 夸张透视；长焦（85mm 以上）= 透视压缩、接近平行投影。</p>
-      <h3>辅助线</h3>
-      <label class="ck"><input type="checkbox" id="ovHorizon" checked>视平线</label>
-      <label class="ck"><input type="checkbox" id="ovThirds">三分线</label>
-      <label class="ck"><input type="checkbox" id="ovGrid" checked>地面网格</label>
+      <div class="box"><h3>投影</h3>
+        <div class="seg" id="projSeg"><button data-proj="persp" class="on">透视镜头</button><button data-proj="fish">鱼眼镜头</button></div></div>
+      <div class="box" id="perspBox"><h3>透视 <small>焦距越短透视越强</small></h3>
+        <div class="sl"><label>焦距 mm</label><input type="range" id="focal" min="10" max="200" step="1" value="50"><input type="number" id="focaln" value="50"></div>
+        <label class="ck"><input type="checkbox" id="dolly" checked>改焦距时保持人物大小</label>
+        <div class="grid4" id="focalPresets"></div>
+        <p class="note">广角（14–24mm）贴近拍 = 夸张透视；长焦（85mm 以上）= 透视压缩、接近平行投影。</p></div>
+      <div class="box" id="fishBox" hidden><h3>鱼眼 <small>适合超广角构图</small></h3>
+        <div class="sl"><label>视角 °</label><input type="range" id="fishFov" min="100" max="240" step="1" value="180"><input type="number" id="fishFovn" value="180"></div>
+        <div class="row"><label style="font-size:13px;color:var(--mute);width:4.8em">映射</label>
+          <select class="txt" id="fishType" style="flex:1"><option value="0">等距（常见鱼眼）</option><option value="1">立体（形状变形小）</option><option value="2">等立体角（真实镜头）</option></select></div>
+        <div class="seg" id="fishFrame"><button data-ff="circle" class="on">圆形画幅</button><button data-ff="full">全画幅</button></div>
+        <p class="note">鱼眼下旋转手柄会隐藏，拖关节点和 XYZ 数值照常可用。贴近人物拍效果最明显。</p></div>
+      <div class="box"><h3>机位</h3><div class="grid4" id="views"></div>
+        <div class="sl" style="margin-top:8px"><label>倾斜 °</label><input type="range" id="roll" min="-45" max="45" step="0.5" value="0"><input type="number" id="rolln" value="0"></div></div>
+      <div class="box"><h3>辅助线</h3>
+        <label class="ck"><input type="checkbox" id="ovHorizon" checked>视平线</label>
+        <label class="ck"><input type="checkbox" id="ovThirds">三分线</label>
+        <label class="ck"><input type="checkbox" id="ovGrid" checked>地面网格</label></div>
     </section>
 
     <section class="pane" id="p-scene">
-      <h3>光照（画阴影参考）</h3>
-      <div class="sl"><label>方位 °</label><input type="range" id="lAz" min="-180" max="180" value="35"><input type="number" id="lAzn" value="35"></div>
-      <div class="sl"><label>高度 °</label><input type="range" id="lEl" min="-10" max="90" value="50"><input type="number" id="lEln" value="50"></div>
-      <div class="sl"><label>主光</label><input type="range" id="lKey" min="0" max="6" step="0.1" value="2.6"><input type="number" id="lKeyn" step="0.1" value="2.6"></div>
-      <div class="sl"><label>环境光</label><input type="range" id="lAmb" min="0" max="4" step="0.1" value="1.3"><input type="number" id="lAmbn" step="0.1" value="1.3"></div>
-      <label class="ck"><input type="checkbox" id="shadow" checked>地面投影</label>
-      <h3>显示</h3>
-      <div class="row"><label>背景</label><input type="color" id="bg" value="#d6dadd"><label style="margin-left:12px">木偶颜色</label><input type="color" id="dollColor" value="#d8b48c"></div>
-      <label class="ck"><input type="checkbox" id="showMarkers" checked>关节点（<kbd>H</kbd>）</label>
-      <label class="ck"><input type="checkbox" id="showBones" checked>骨架连线</label>
-      <div class="sl"><label>点大小</label><input type="range" id="mSize" min="6" max="22" value="12"><input type="number" id="mSizen" value="12"></div>
-      <h3>模型来源</h3>
-      <p class="note">动漫少女：VRM 官方示例模型，© 2022 pixiv Inc.<br>Seed-san：Seed-san model by VirtualCast, Inc.<br>两者均以 <a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a> 授权，允许再分发。<br>初音未来：MMD 附带的 v2 模型，作者 Animasa（来自 three.js 示例）。</p>
+      <div class="box"><h3>光照 <small>画阴影参考</small></h3>
+        <div class="sl"><label>方位 °</label><input type="range" id="lAz" min="-180" max="180" value="35"><input type="number" id="lAzn" value="35"></div>
+        <div class="sl"><label>高度 °</label><input type="range" id="lEl" min="-10" max="90" value="50"><input type="number" id="lEln" value="50"></div>
+        <div class="sl"><label>主光</label><input type="range" id="lKey" min="0" max="6" step="0.1" value="2.6"><input type="number" id="lKeyn" step="0.1" value="2.6"></div>
+        <div class="sl"><label>环境光</label><input type="range" id="lAmb" min="0" max="4" step="0.1" value="1.3"><input type="number" id="lAmbn" step="0.1" value="1.3"></div>
+        <label class="ck"><input type="checkbox" id="shadow" checked>地面投影</label></div>
+      <div class="box"><h3>颜色</h3>
+        <div class="row"><span style="width:4.8em;font-size:13px;color:var(--mute)">背景</span><div class="sw" id="bgSw"><button data-bg="#d6dadd" class="on" style="background:#d6dadd" aria-label="浅灰"></button><button data-bg="#efe9df" style="background:#efe9df" aria-label="纸色"></button><button data-bg="#2b3034" style="background:#2b3034" aria-label="深灰"></button><button data-bg="#ffffff" style="background:#fff" aria-label="白色"></button><input type="color" id="bg" value="#d6dadd" aria-label="自定义背景色"></div></div>
+        <div class="row"><span style="width:4.8em;font-size:13px;color:var(--mute)">木偶</span><input type="color" id="dollColor" value="#d8b48c" aria-label="木偶颜色" style="width:34px;height:30px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)"></div></div>
+      <div class="box"><h3>关节点</h3>
+        <label class="ck"><input type="checkbox" id="showMarkers" checked>显示关节点（<kbd>H</kbd>）</label>
+        <label class="ck"><input type="checkbox" id="showBones" checked>骨架连线</label>
+        <div class="sl"><label>点大小</label><input type="range" id="mSize" min="6" max="22" value="12"><input type="number" id="mSizen" value="12"></div></div>
+      <div class="box"><h3>模型来源</h3>
+        <p class="note" style="margin:0">动漫少女：VRM 官方示例模型，© 2022 pixiv Inc.<br>Seed-san：Seed-san model by VirtualCast, Inc.<br>两者均以 <a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a> 授权，允许再分发。<br>初音未来：MMD 附带的 v2 模型，作者 Animasa（来自 three.js 示例）。</p></div>
     </section>
 
     <section class="pane" id="p-save">
-      <h3>保存当前姿势</h3>
-      <div class="row"><input class="txt" id="slotName" placeholder="姿势名称" style="flex:1"><button class="pri" id="bSave">保存</button></div>
-      <div id="slots"></div>
-      <p class="note">保存在本浏览器里。换电脑或分享给别人，请用下面的 JSON。</p>
-      <h3>导出 / 导入 JSON</h3>
-      <div class="row"><button id="bCopy">复制 JSON</button><button id="bImport">从文本导入</button><button id="bImportFile">导入文件…</button></div>
-      <textarea class="txt" id="json" placeholder="粘贴姿势 JSON 后点「从文本导入」"></textarea>
-      <label class="ck"><input type="checkbox" id="withCam" checked>包含机位</label>
+      <div class="box"><h3>保存当前姿势</h3>
+        <div class="row"><input class="txt" id="slotName" placeholder="姿势名称" style="flex:1"><button class="pri" id="bSave">保存</button></div>
+        <div id="slots"></div>
+        <p class="note">保存在本浏览器里。换电脑或分享给别人请用下面的 JSON。</p></div>
+      <div class="box"><h3>导出 / 导入 JSON</h3>
+        <div class="row"><button id="bCopy">复制 JSON</button><button id="bImport">从文本导入</button><button id="bImportFile">导入文件…</button></div>
+        <textarea class="txt" id="json" placeholder="粘贴姿势 JSON 后点「从文本导入」"></textarea>
+        <label class="ck"><input type="checkbox" id="withCam" checked>包含机位和镜头</label></div>
     </section>
   </aside>
 </main>
@@ -212,7 +298,26 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
 <div class="modal" id="mLocal"><div class="card"><h2>加载本地模型</h2>
   <p class="note">支持 <b>PMX / PMD</b>（MMD，选整个模型文件夹才能带上贴图）、<b>VRM</b>、<b>GLB / GLTF</b>。文件只在你的浏览器里读取，不会上传。</p>
   <p class="note">更精细的初音未来模型（如 YYB、Tda 式）通常不允许二次分发，需要你自己从作者页面下载并遵守其使用条款，然后在这里打开。也可以直接把文件夹拖进视口。</p>
-  <div class="row"><button class="pri" id="bPickDir">选择模型文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">取消</button></div>
+  <div class="row" style="margin-top:14px"><button class="pri" id="bPickDir">选择模型文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">取消</button></div>
+</div></div>
+
+<div class="modal" id="mHelp"><div class="card"><h2>操作和快捷键</h2>
+  <div class="keys">
+    <span>拖动关节点</span><span>IK 拉动（手、脚、重心、头）</span>
+    <span>单击关节 / 身体</span><span>选中，出现旋转手柄</span>
+    <span>左键拖空白 · 右键拖 · 滚轮</span><span>转视角 · 平移 · 缩放（朝光标方向）</span>
+    <span><kbd>R</kbd> / <kbd>G</kbd></span><span>旋转 / 移动手柄</span>
+    <span><kbd>F</kbd></span><span>镜头凑近选中的关节</span>
+    <span><kbd>Esc</kbd></span><span>取消选择</span>
+    <span><kbd>1</kbd>–<kbd>6</kbd></span><span>正面 · 3/4 · 侧面 · 背面 · 俯视 · 仰视</span>
+    <span><kbd>E</kbd></span><span>切换鱼眼镜头</span>
+    <span><kbd>H</kbd></span><span>显示 / 隐藏关节点</span>
+    <span><kbd>M</kbd></span><span>镜像姿势</span>
+    <span><kbd>P</kbd></span><span>截图</span>
+    <span><kbd>Tab</kbd></span><span>收起 / 展开右侧面板</span>
+    <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></span><span>撤销 / 重做</span>
+  </div>
+  <div class="row"><span class="sp"></span><button class="pri" id="helpClose">知道了</button></div>
 </div></div>
 
 <input type="file" id="fDir" webkitdirectory directory multiple hidden>
@@ -490,7 +595,7 @@ function updateMarkers(){
   for (let i=0;i<M.pairs.length;i++){ const j=M.pairs[i]; la.setXYZ(i, pa.getX(j), pa.getY(j), pa.getZ(j)); }
   pa.needsUpdate = la.needsUpdate = true;
 }
-function applyVis(){ if(!points) return; points.visible = $('#showMarkers').checked; lines.visible = points.visible && $('#showBones').checked; ptsMat.size = +$('#mSize').value; }
+function applyVis(){ $('#bMk').classList.toggle('on', $('#showMarkers').checked); if(!points) return; points.visible = $('#showMarkers').checked; lines.visible = points.visible && $('#showBones').checked; ptsMat.size = +$('#mSize').value; }
 
 // ---------- names ----------
 function dispName(b){
@@ -566,11 +671,12 @@ function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS
 function select(b){
   sel = b; hover = null;
   if (b){ tc.attach(b); setTcMode(canMove(b) ? tcMode : 'rotate', true); } else tc.detach();
-  $('#selTag').style.display = b ? 'block' : 'none'; if (b) $('#selTag').textContent = dispName(b);
+  $('#selChip').classList.toggle('show', !!b); if (b){ $('#selTag').textContent = dispName(b); $('#selChip [data-qa=translate]').hidden = !canMove(b); syncChip(); }
   colorMarkers(); buildSelBox(); markList();
 }
 function canMove(b){ return b===M.root || b===M.center || !b.parent || !M.set.has(b.parent); }
-function setTcMode(m, keep){ if (!keep) tcMode = m; tc.setMode(m); tc.setSpace(m==='rotate'?'local':'world'); buildSelBox(true); }
+function setTcMode(m, keep){ if (!keep) tcMode = m; tc.setMode(m); tc.setSpace(m==='rotate'?'local':'world'); buildSelBox(true); syncChip(); }
+function syncChip(){ for (const x of document.querySelectorAll('#selChip [data-qa=rotate],#selChip [data-qa=translate]')) x.classList.toggle('on', !fish.on && x.dataset.qa===tc.mode); }
 let slEditing = false;
 function buildSelBox(onlyButtons){
   const box = $('#selBox');
@@ -615,15 +721,32 @@ function markList(){ document.querySelectorAll('#boneList button').forEach(x=>{ 
 // ---------- picking & drag ----------
 const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
 function toNdc(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); return r; }
+// 世界坐标 -> 画面像素（透视或鱼眼）
+function toScreen(p, w, h){
+  if (!fish.on){ _v.copy(p).project(camera); if (_v.z>1||_v.z<-1) return null; return [(_v.x+1)/2*w, (1-_v.y)/2*h]; }
+  _v.copy(p).applyMatrix4(camera.matrixWorldInverse); const L=_v.length(); if (L<1e-9) return null;
+  const th = Math.acos(THREE.MathUtils.clamp(-_v.z/L,-1,1)); const tm = fish.fov*DEG/2; if (th>tm+1e-6) return null;
+  const r = fishR(th, tm), ph = Math.atan2(_v.y,_v.x), R = fishRadius(w,h);
+  return [w/2 + r*R*Math.cos(ph), h/2 - r*R*Math.sin(ph)];
+}
+// 画面像素 -> 射线
+function screenRay(e){
+  const rc = renderer.domElement.getBoundingClientRect();
+  if (!fish.on){ toNdc(e); ray.setFromCamera(ndc, camera); return ray.ray.clone(); }
+  const px = e.clientX-rc.left-rc.width/2, py = -(e.clientY-rc.top-rc.height/2); const r = Math.hypot(px,py)/fishRadius(rc.width, rc.height); if (r>1) return null;
+  const th = fishTheta(r, fish.fov*DEG/2), ph = Math.atan2(py,px);
+  const d = V(Math.sin(th)*Math.cos(ph), Math.sin(th)*Math.sin(ph), -Math.cos(th)).transformDirection(camera.matrixWorld);
+  return new THREE.Ray(camera.position.clone(), d);
+}
 function pickMarker(e){
   if (!M || !points || !points.visible) return null;
   const r = renderer.domElement.getBoundingClientRect(); const mx=e.clientX-r.left, my=e.clientY-r.top;
   const rad = (e.pointerType==='touch'?24:13) + ptsMat.size*0.3; let best=null, bd=rad*rad;
-  for (const b of M.vis){ b.getWorldPosition(_v); _v.project(camera); if (_v.z>1||_v.z<-1) continue; const x=(_v.x+1)/2*r.width, y=(1-_v.y)/2*r.height; const d=(x-mx)**2+(y-my)**2; if (d<bd || (d===bd && b===sel)){ bd=d; best=b; } }
+  for (const b of M.vis){ const sp = toScreen(b.getWorldPosition(V()), r.width, r.height); if (!sp) continue; const [x,y]=sp; const d=(x-mx)**2+(y-my)**2; if (d<bd || (d===bd && b===sel)){ bd=d; best=b; } }
   return best;
 }
 function pickMesh(e){
-  if (!M) return null; toNdc(e); ray.setFromCamera(ndc, camera);
+  if (!M) return null; const sr = screenRay(e); if (!sr) return null; ray.ray.copy(sr); ray.camera = camera;
   const hits = ray.intersectObjects(M.meshes, false); if (!hits.length) return null;
   const h = hits[0], m = h.object, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight; if (!si) return null;
   const tally = new Map();
@@ -658,7 +781,7 @@ const plane = new THREE.Plane();
 function startDrag(){
   pushUndo(); drag.moved = true; renderer.domElement.style.cursor = 'grabbing';
   const b = drag.b; const c = M.info.get(b); const wp = b.getWorldPosition(V());
-  plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()), wp);
+  plane.setFromNormalAndCoplanarPoint(fish.on ? wp.clone().sub(camera.position).normalize() : camera.getWorldDirection(V()), wp);
   drag.keepQ = b.getWorldQuaternion(Q());
   drag.mode = canMove(b) ? 'move' : (c.role==='hand'||c.role==='foot') ? 'ik' : 'aim';
   if (drag.mode==='aim'){ let p=b.parent; while(p && M.set.has(p) && !M.info.get(p).main) p=p.parent; drag.aimB = M.set.has(p)?p:b.parent; if (!M.set.has(drag.aimB)) drag.mode='move'; }
@@ -667,7 +790,7 @@ function startDrag(){
   if (sel!==b) select(b);
 }
 function doDrag(e){
-  toNdc(e); ray.setFromCamera(ndc, camera); const hit = ray.ray.intersectPlane(plane, V()); if (!hit) return;
+  const sr = screenRay(e); if (!sr) return; const hit = sr.intersectPlane(plane, V()); if (!hit) return;
   if (!drag.off) drag.off = drag.wp0.clone().sub(hit);
   const T = hit.add(drag.off); const b = drag.b; const c = M.info.get(b);
   if (drag.mode==='move'){ b.parent.updateMatrixWorld(true); b.position.copy(b.parent.worldToLocal(T.clone())); b.updateMatrixWorld(true); afterChange(b); }
@@ -781,7 +904,8 @@ function mirror(mode){
 let tween = null;
 function fovFromFocal(f){ return 2*Math.atan(12/f)/DEG; }
 function setView(name, anim=true){
-  const t = V(0, 0.85, 0); const D = 0.98/Math.tan(camera.fov*DEG/2);
+  const t = V(0, 0.85, 0); const D = 0.98/Math.tan(fish.on ? Math.min(80, fish.fov*0.3)*DEG : camera.fov*DEG/2);
+  document.querySelectorAll('.vtool [data-v]').forEach(b=>b.classList.toggle('on', b.dataset.v===name)); setTimeout(()=>document.querySelectorAll('.vtool [data-v]').forEach(b=>b.classList.remove('on')), 900);
   const dirs = {front:[0,0.06,1], back:[0,0.06,-1], left:[1,0.06,0], right:[-1,0.06,0], q34:[0.68,0.18,0.72], high:[0.45,0.9,0.7], low:[0.25,-0.32,1], top:[0,1,0.0005]};
   const d = V(...dirs[name]).normalize(); let pos = t.clone().addScaledVector(d, D);
   if (name==='low'){ pos.y = Math.max(0.05, pos.y); t.y = 1.0; }
@@ -796,12 +920,81 @@ function focusSel(){ if (!sel) return toast('先选择一个关节'); const p = 
 function setFocal(f){
   f = THREE.MathUtils.clamp(f,10,200); const old = camera.fov, nf = fovFromFocal(f);
   if ($('#dolly').checked){ const d = camera.position.clone().sub(controls.target); const k = Math.tan(old*DEG/2)/Math.tan(nf*DEG/2); camera.position.copy(controls.target).addScaledVector(d, k); }
-  camera.fov = nf; camera.updateProjectionMatrix(); $('#focal').value=f; $('#focaln').value=f;
+  camera.fov = nf; camera.updateProjectionMatrix(); $('#focal').value=f; $('#focaln').value=f; updStatus();
 }
+$('#focalPresets').innerHTML = [14,24,35,50,85,135].map(f=>`<button data-fp="${f}">${f}</button>`).join('') ;
+document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>{ if (fish.on) setProj('persp'); setFocal(+b.dataset.fp); });
 $('#views').innerHTML = [['front','正面'],['q34','3/4'],['left','左侧'],['right','右侧'],['back','背面'],['high','俯视'],['low','仰视'],['top','顶视']].map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('#focal').oninput = e=>setFocal(+e.target.value); $('#focaln').onchange = e=>setFocal(+e.target.value||50);
-$('#roll').oninput = e=>{ roll=+e.target.value; $('#rolln').value=roll; }; $('#rolln').onchange = e=>{ roll=THREE.MathUtils.clamp(+e.target.value||0,-45,45); $('#roll').value=roll; };
+$('#roll').oninput = e=>{ roll=+e.target.value; $('#rolln').value=roll; updStatus(); }; $('#rolln').onchange = e=>{ roll=THREE.MathUtils.clamp(+e.target.value||0,-45,45); $('#roll').value=roll; updStatus(); };
+
+// ---------- fisheye ----------
+const fish = {on:false, fov:180, type:0, frame:'circle'};
+const FISH_CN = ['等距','立体','等立体角'];
+function fishR(th, tm){ return fish.type===0 ? th/tm : fish.type===1 ? Math.tan(th/2)/Math.tan(tm/2) : Math.sin(th/2)/Math.sin(tm/2); }
+function fishTheta(r, tm){ return fish.type===0 ? r*tm : fish.type===1 ? 2*Math.atan(r*Math.tan(tm/2)) : 2*Math.asin(Math.min(1, r*Math.sin(tm/2))); }
+function fishRadius(w, h){ return fish.frame==='circle' ? Math.min(w,h)/2 : Math.hypot(w,h)/2; }
+let cubeRT = null, cubeCam = null, cubeSize = 0;
+const fishMat = new THREE.ShaderMaterial({
+  uniforms:{ map:{value:null}, rot:{value:new THREE.Matrix3()}, res:{value:new THREE.Vector2(1,1)}, R:{value:1}, tm:{value:Math.PI/2}, type:{value:0}, bg:{value:new THREE.Color()} },
+  vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader:`uniform samplerCube map; uniform mat3 rot; uniform vec2 res; uniform float R; uniform float tm; uniform int type; uniform vec3 bg; varying vec2 vUv;
+    void main(){
+      vec2 p = (vUv - 0.5) * res; float r = length(p) / R;
+      if (r > 1.0) { gl_FragColor = vec4(bg * 0.78, 1.0); }
+      else {
+        float th = type == 0 ? r * tm : type == 1 ? 2.0 * atan(r * tan(tm * 0.5)) : 2.0 * asin(min(1.0, r * sin(tm * 0.5)));
+        float ph = atan(p.y, p.x);
+        vec3 d = vec3(sin(th) * cos(ph), sin(th) * sin(ph), -cos(th));
+        gl_FragColor = textureCube(map, normalize(rot * d));
+        float edge = smoothstep(1.0, 0.994, r); gl_FragColor.rgb = mix(bg * 0.78, gl_FragColor.rgb, edge);
+      }
+      #include <colorspace_fragment>
+    }`, depthTest:false, depthWrite:false });
+const fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
+{ const q = new THREE.Mesh(new THREE.PlaneGeometry(2,2), fishMat); q.frustumCulled = false; fsScene.add(q); }
+function ensureCube(){
+  const w = view.clientWidth, h = view.clientHeight, dpr = renderer.getPixelRatio();
+  const want = THREE.MathUtils.clamp(Math.ceil(fishRadius(w,h)*dpr*(Math.PI/2)/(fish.fov*DEG/2)/128)*128, 512, 2048);
+  if (cubeRT && want === cubeSize) return;
+  if (cubeRT) cubeRT.dispose();
+  cubeSize = want; cubeRT = new THREE.WebGLCubeRenderTarget(want, {type:THREE.HalfFloatType});
+  cubeCam = new THREE.CubeCamera(0.005, 200, cubeRT);
+}
+function renderFrame(){
+  if (!fish.on){ renderer.shadowMap.autoUpdate = true; renderer.render(scene, camera); return; }
+  ensureCube(); cubeCam.position.copy(camera.position); cubeCam.updateMatrixWorld();
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  const tv = tc.visible; tc.visible = false;
+  cubeCam.update(renderer, scene);
+  tc.visible = tv;
+  const w = view.clientWidth, h = view.clientHeight; const u = fishMat.uniforms;
+  u.map.value = cubeRT.texture; u.rot.value.setFromMatrix4(camera.matrixWorld); u.res.value.set(w,h); u.R.value = fishRadius(w,h);
+  u.tm.value = fish.fov*DEG/2; u.type.value = fish.type; u.bg.value.copy(scene.background);
+  renderer.render(fsScene, fsCam);
+}
+function setProj(m){
+  const on = m==='fish'; if (on===fish.on) return;
+  const dir = camera.position.clone().sub(controls.target); const L = dir.length();
+  const k = on ? Math.tan(camera.fov*DEG/2)/Math.tan(Math.min(80, fish.fov*0.3)*DEG) : Math.tan(Math.min(80, fish.fov*0.3)*DEG)/Math.tan(camera.fov*DEG/2);
+  fish.on = on;
+  moveCam(controls.target.clone().addScaledVector(dir.normalize(), Math.max(0.05, L*k)), controls.target.clone());
+  controls.zoomToCursor = !on; tc.enabled = !on; tc.visible = !on && !!tc.object; if (on) tc.axis = null;
+  document.querySelectorAll('#projSeg button').forEach(b=>b.classList.toggle('on', b.dataset.proj===m));
+  $('#bFish').classList.toggle('on', on); $('#perspBox').hidden = on; $('#fishBox').hidden = !on;
+  syncChip(); updStatus();
+}
+document.querySelectorAll('#projSeg button').forEach(b=>b.onclick=()=>setProj(b.dataset.proj));
+$('#bFish').onclick = ()=>setProj(fish.on?'persp':'fish');
+const setFishFov = v => { fish.fov = THREE.MathUtils.clamp(v,100,240); $('#fishFov').value = fish.fov; $('#fishFovn').value = fish.fov; updStatus(); };
+$('#fishFov').oninput = e=>setFishFov(+e.target.value); $('#fishFovn').onchange = e=>setFishFov(+e.target.value||180);
+$('#fishType').onchange = e=>{ fish.type = +e.target.value; updStatus(); };
+document.querySelectorAll('#fishFrame button').forEach(b=>b.onclick=()=>{ fish.frame=b.dataset.ff; document.querySelectorAll('#fishFrame button').forEach(x=>x.classList.toggle('on',x===b)); updStatus(); });
+function updStatus(){
+  const t = fish.on ? `鱼眼 ${fish.fov}° · ${FISH_CN[fish.type]}${fish.frame==='full'?' · 全画幅':''}` : `透视 ${Math.round(12/Math.tan(camera.fov*DEG/2))}mm`;
+  $('#status').textContent = t + (roll ? ` · 倾斜 ${roll}°` : '');
+}
 
 // ---------- overlay ----------
 function drawOverlay(){
@@ -809,7 +1002,14 @@ function drawOverlay(){
   if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
   octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
   if ($('#ovThirds').checked){ octx.strokeStyle='rgba(20,24,26,.28)'; octx.lineWidth=1; octx.beginPath(); for (const k of [1/3,2/3]){ octx.moveTo(w*k,0); octx.lineTo(w*k,h); octx.moveTo(0,h*k); octx.lineTo(w,h*k);} octx.stroke(); }
-  if ($('#ovHorizon').checked){
+  if ($('#ovHorizon').checked && fish.on){
+    octx.strokeStyle='rgba(18,163,154,.9)'; octx.lineWidth=1.5; octx.setLineDash([8,6]); octx.beginPath(); let pen=false, first=null;
+    for (let a=0; a<=360; a+=1.5){ const p = camera.position.clone().add(V(Math.cos(a*DEG)*1000, 0, Math.sin(a*DEG)*1000)); const sp = toScreen(p, w, h);
+      if (!sp){ pen=false; continue; } if (!first || sp[0]<first[0]) first=sp; pen ? octx.lineTo(sp[0],sp[1]) : octx.moveTo(sp[0],sp[1]); pen=true; }
+    octx.stroke(); octx.setLineDash([]);
+    if (first){ octx.fillStyle='rgba(11,111,105,.95)'; octx.font='12px "Noto Sans SC",sans-serif'; octx.fillText('视平线', first[0]+4, first[1]-6); }
+  }
+  else if ($('#ovHorizon').checked){
     const fw = camera.getWorldDirection(V()); fw.y = 0; if (fw.lengthSq() < 1e-6) return; fw.normalize(); const rt = V(-fw.z,0,fw.x);
     const pts = [-0.5,0.5].map(s=>{ const p = camera.position.clone().addScaledVector(fw,1000).addScaledVector(rt,s*1000*0.3); p.project(camera); return [(p.x+1)/2*w, (1-p.y)/2*h, p.z]; });
     if (pts.some(p=>p[2]>1)) return;
@@ -827,7 +1027,7 @@ function loop(){
   if (tween){ const k = Math.min(1,(performance.now()-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
   controls.update(); if (roll) camera.rotateZ(roll*DEG);
   if (M){ applyGrants(); if (M.vrm && M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); M.container.updateMatrixWorld(true); updateMarkers(); }
-  renderer.render(scene, camera); drawOverlay();
+  renderFrame(); drawOverlay();
 }
 
 // ---------- loading ----------
@@ -953,8 +1153,8 @@ $('#fJson').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; try 
 function shot(){
   const clean = $('#shotClean').checked; const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
   if (clean){ if(points){points.visible=false; lines.visible=false;} tc.visible=false; grid.visible=false; }
-  renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/png');
-  if (points){ points.visible=vis[0]; lines.visible=vis[1]; } tc.visible=vis[2]; grid.visible=vis[3];
+  renderFrame(); const url = renderer.domElement.toDataURL('image/png');
+  if (points){ points.visible=vis[0]; lines.visible=vis[1]; } tc.visible=vis[2] && !fish.on; grid.visible=vis[3];
   $('#shotImg').src = url; $('#mShot').classList.add('show');
 }
 $('#bShot').onclick = shot; $('#shotRe').onclick = shot; $('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
@@ -975,12 +1175,25 @@ $('#boneFilter').oninput = ()=>M && buildBoneList();
 for (const id of ['showMarkers','showBones']) $('#'+id).onchange = applyVis;
 $('#ovGrid').onchange = ()=>grid.visible = $('#ovGrid').checked;
 $('#shadow').onchange = ()=>{ key.castShadow = $('#shadow').checked; ground.visible = $('#shadow').checked; };
-$('#bg').oninput = e=>{ scene.background.set(e.target.value); view.style.background = e.target.value; };
+function setBg(c){ scene.background.set(c); view.style.background = c; $('#bg').value = c; document.querySelectorAll('#bgSw [data-bg]').forEach(b=>b.classList.toggle('on', b.dataset.bg===c)); }
+$('#bg').oninput = e=>setBg(e.target.value);
+document.querySelectorAll('#bgSw [data-bg]').forEach(b=>b.onclick=()=>setBg(b.dataset.bg));
+document.querySelectorAll('#selChip [data-qa]').forEach(b=>b.onclick=()=>{ const a=b.dataset.qa;
+  if (a==='close') select(null); else if (a==='focus') focusSel();
+  else if (a==='reset'){ if(!sel) return; pushUndo(); resetBone(sel); afterChange(sel); endEdit(); }
+  else if (fish.on) toast('鱼眼下没有旋转手柄，请用拖拽或「关节」里的数值'); else setTcMode(a); });
+function toggleMarkers(){ $('#showMarkers').checked = !$('#showMarkers').checked; applyVis(); }
+$('#bMk').onclick = toggleMarkers;
+function togglePanel(){ document.body.classList.toggle('nopanel'); }
+$('#bPanel').onclick = togglePanel;
+$('#bHelp').onclick = ()=>$('#mHelp').classList.add('show'); $('#helpClose').onclick = ()=>$('#mHelp').classList.remove('show');
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click', e=>{ if (e.target===m) m.classList.remove('show'); }));
 function applyDollColor(){ if (M && M.kind==='doll') M.meshes[0].material.color.set($('#dollColor').value); }
 $('#dollColor').oninput = applyDollColor;
 const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
 pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
-$('#hintX').onclick = ()=>$('#hint').remove();
+try { if (localStorage.getItem('posedoll.hint')) $('#hint').remove(); } catch {}
+$('#hintX').onclick = ()=>{ $('#hint').remove(); try { localStorage.setItem('posedoll.hint','1'); } catch {} };
 addEventListener('keydown', e=>{
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type!=='range' && document.activeElement.type!=='checkbox') return;
   const k = e.key.toLowerCase();
@@ -990,15 +1203,21 @@ addEventListener('keydown', e=>{
   else if (k==='r' && sel) setTcMode('rotate');
   else if ((k==='g'||k==='t') && sel && canMove(sel)) setTcMode('translate');
   else if (k==='f') focusSel();
-  else if (k==='h'){ $('#showMarkers').checked = !$('#showMarkers').checked; applyVis(); }
-  else if (k==='escape') select(null);
+  else if (k==='h') toggleMarkers();
+  else if (k==='escape'){ if (document.querySelector('.modal.show')) document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show')); else select(null); }
+  else if (k==='e') setProj(fish.on?'persp':'fish');
+  else if (k==='m') mirror('flip');
+  else if (k==='p') shot();
+  else if (k==='?' || (k==='/' && e.shiftKey)) $('#mHelp').classList.add('show');
+  else if (k==='tab' && document.activeElement===document.body){ e.preventDefault(); togglePanel(); }
+  else if ('123456'.includes(k) && k.length===1) setView(['front','q34','left','back','high','low'][+k-1]);
 });
 
 buildHandUI(); syncHandUI(); setLight(); renderSlots(); resize();
-setFocal(50);
+setFocal(50); updStatus();
 loadDoll();
 loop();
-window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins };
+window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins, setProj, fish, toScreen };
 }
 </script>
 </body>
