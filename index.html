@@ -110,6 +110,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   <button id="bUndo" title="撤销 Ctrl+Z">↶ 撤销</button>
   <button id="bRedo" title="重做 Ctrl+Y">↷</button>
   <span class="sp"></span>
+  <button id="bPhys" class="on" title="开关头发/裙子实时物理（关闭可定格飘动形态）">物理</button>
   <button id="bMirror" title="左右镜像整个姿势">镜像</button>
   <button id="bReset" title="恢复初始姿势">重置</button>
   <button id="bShot" class="pri">截图</button>
@@ -203,6 +204,11 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     </section>
 
     <section class="pane" id="p-scene">
+      <h3>物理效果（头发 / 裙子）</h3>
+      <label class="ck"><input type="checkbox" id="physOn" checked>实时物理模拟（取消可定格当前形态）</label>
+      <div class="sl"><label>风力</label><input type="range" id="windP" min="0" max="100" step="1" value="0"><input type="number" id="windPn" min="0" max="100" value="0"></div>
+      <div class="sl"><label>风向 °</label><input type="range" id="windA" min="-180" max="180" step="5" value="90"><input type="number" id="windAn" value="90"></div>
+      <div class="row"><button id="bPhysReset">重置物理</button><span class="note" id="physStatus" style="margin:0"></span></div>
       <h3>光照（画阴影参考）</h3>
       <div class="sl"><label>方位 °</label><input type="range" id="lAz" min="-180" max="180" value="35"><input type="number" id="lAzn" value="35"></div>
       <div class="sl"><label>高度 °</label><input type="range" id="lEl" min="-10" max="90" value="50"><input type="number" id="lEln" value="50"></div>
@@ -256,6 +262,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
 import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
+import { MMDPhysics } from 'three/addons/animation/MMDPhysics.js';
 import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MMDParser } from 'three/addons/libs/mmdparser.module.js';
@@ -400,6 +407,14 @@ function buildDoll(){
 // ---------- model setup ----------
 function disposeModel(){
   if (!M) return; tc.detach(); scene.remove(M.container);
+  if (M.physics && window.Ammo){
+    try {
+      const p = M.physics;
+      if (p.constraints) for (const c of p.constraints){ if (c.constraint){ p.world.removeConstraint(c.constraint); Ammo.destroy(c.constraint); } }
+      if (p.bodies) for (const b of p.bodies){ if (b.body){ p.world.removeRigidBody(b.body); Ammo.destroy(b.body); } }
+      if (p.world) Ammo.destroy(p.world);
+    } catch {}
+  }
   M.container.traverse(o=>{ if(o.geometry) o.geometry.dispose(); const ms = o.material? (Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of ms){ for(const k in m){ const v=m[k]; if(v&&v.isTexture) v.dispose(); } m.dispose&&m.dispose(); } });
   if (points){ scene.remove(points, lines); points.geometry.dispose(); lines.geometry.dispose(); points=lines=null; }
   for (const u of (M.blobs||[])) URL.revokeObjectURL(u);
@@ -466,7 +481,7 @@ function setupModel(obj, meshes, kind, extra={}){
   const grants = [];
   for (const m of meshes){ const g = m.geometry.userData.MMD && m.geometry.userData.MMD.grants; if (g) for (const e of g){ if(!e.affectRotation) continue; const t=m.skeleton.bones[e.index], p=m.skeleton.bones[e.parentIndex]; if(t&&p) grants.push({t,p,ratio:e.ratio,last:Q()}); } }
   // MMD helper IKs (single-bone deformation/aim helpers such as arm W-bones, sleeves, collar, hips)
-  const ikSolvers = [], ikReset = [];
+  const ikSolvers = [], ikReset = [], ikTwist = [];
   for (const m of meshes){
     const rawIks = m.geometry.userData.MMD && m.geometry.userData.MMD.iks;
     if (!rawIks || !rawIks.length) continue;
@@ -481,6 +496,7 @@ function setupModel(obj, meshes, kind, extra={}){
       if (/目|eye/i.test(linkB.name) || /目|eye/i.test(targetB.name)) continue;
       kept.push({...ik, iteration: Math.min(ik.iteration || 10, 12)});
       if (!ikReset.includes(linkB)) ikReset.push(linkB);
+      if (/(腕|ひじ)w$/i.test(linkB.name)) ikTwist.push({link: linkB, ref: targetB.parent, ratio: /腕w$/i.test(linkB.name) ? 0.55 : 0.5});
     }
     if (kept.length) ikSolvers.push(new CCDIKSolver(m, kept));
   }
@@ -492,7 +508,11 @@ function setupModel(obj, meshes, kind, extra={}){
   for (const sd of ['L','R']){ const F=roles[sd].foot; if(!F) continue; const T=roles[sd].toe; let ball=T; if(!ball){ const k=info.get(F).kids; ball=k.length?k[0]:null; }
     if (ball){ const a=container.worldToLocal(F.getWorldPosition(V())), bl=container.worldToLocal(ball.getWorldPosition(V())); feet[sd]={h:Math.max(0,a.y-bl.y), L:Math.hypot(bl.z-a.z, bl.x-a.x), toe:T}; } }
   const {exprs, exprMap} = collectExprs(meshes, extra.vrm);
-  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  const vrmSprings = [];
+  if (extra.vrm && extra.vrm.springBoneManager && extra.vrm.springBoneManager.joints){
+    for (const j of extra.vrm.springBoneManager.joints) vrmSprings.push({j, dir:j.settings.gravityDir.clone(), power:j.settings.gravityPower});
+  }
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, ikTwist, physics:null, physBones:[], vrmSprings, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
   headScale(1);
   undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
   eyeState.yaw = 0; eyeState.pitch = 0; buildFacePanel();
@@ -500,6 +520,8 @@ function setupModel(obj, meshes, kind, extra={}){
   if ($('#pinFeet').checked) capturePins();
   autoGround();
   if (kind==='doll') applyDollColor();
+  if (kind==='mmd') initMMDPhysics(M);
+  else { applyWind(); updatePhysStatus(); }
   setView('front', false);
   $('#load').classList.remove('show');
 }
@@ -600,7 +622,7 @@ function afterChange(b){
   applyGrants();
   if ($('#pinFeet').checked && b){
     const legSide = ['L','R'].find(sd=>legChain(sd).includes(b));
-    if (b===M.root || (M.center && isAbove(b, M.center))) capturePins();
+    if (b===M.root || (M.center && isAbove(b, M.center)) || (b===M.center && !drag && tcMode==='rotate')) capturePins();
     else if (legSide) capturePin(legSide);
     else solveLegs();
   }
@@ -622,10 +644,117 @@ function applyGrants(){
     for (const b of M.ikReset) b.quaternion.copy(M.info.get(b).restQ);
     M.container.updateMatrixWorld(true);
     for (const s of M.ikSolvers) s.update();
+    if (M.ikTwist && M.ikTwist.length){
+      M.container.updateMatrixWorld(true);
+      for (const tw of M.ikTwist){
+        const qL = tw.link.getWorldQuaternion(Q()), qR = tw.ref.getWorldQuaternion(Q());
+        qL.slerp(qR, tw.ratio);
+        setWorldQ(tw.link, qL);
+      }
+    }
     stepGrants();
   }
 }
 function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(grantQ(g.p.quaternion, g.ratio)); }
+
+// ---------- physics (MMD Ammo.js + VRM SpringBone) ----------
+let physEnabled = true;
+let ammoPromise = null;
+function ensureAmmo(){
+  if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return Promise.resolve(window.Ammo);
+  if (ammoPromise) return ammoPromise;
+  const urls = [
+    'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/jsm/libs/ammo.wasm.js',
+    'https://cdn.jsdelivr.net/gh/kripken/ammo.js@main/builds/ammo.wasm.js'
+  ];
+  ammoPromise = (async ()=>{
+    for (const url of urls){
+      try {
+        await new Promise((res, rej)=>{
+          const sc = document.createElement('script');
+          sc.src = url; sc.onload = res; sc.onerror = rej;
+          document.head.appendChild(sc);
+        });
+        if (typeof window.Ammo === 'function') window.Ammo = await window.Ammo();
+        if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return window.Ammo;
+      } catch(e){ console.warn('Ammo load failed:', url, e); }
+    }
+    throw new Error('物理引擎加载失败');
+  })();
+  return ammoPromise;
+}
+function withUnitScale(model, fn){
+  const s = model.container.scale.clone(), p = model.container.position.clone();
+  model.container.scale.set(1, 1, 1);
+  model.container.position.set(p.x / (s.x || 1), p.y / (s.y || 1), p.z / (s.z || 1));
+  model.container.updateMatrixWorld(true);
+  try { return fn(); }
+  finally {
+    model.container.scale.copy(s);
+    model.container.position.copy(p);
+    model.container.updateMatrixWorld(true);
+  }
+}
+function getMMDGravity(){
+  const p = +$('#windP').value || 0, a = (+$('#windA').value || 0) * DEG, f = p * 1.4;
+  return V(Math.sin(a) * f, -98, Math.cos(a) * f);
+}
+function applyWind(){
+  if (!M) return;
+  if (M.physics) M.physics.setGravity(getMMDGravity());
+  if (M.vrmSprings && M.vrmSprings.length){
+    const p = (+$('#windP').value || 0) / 100, a = (+$('#windA').value || 0) * DEG;
+    const wv = V(Math.sin(a) * p * 1.8, 0, Math.cos(a) * p * 1.8);
+    for (const s of M.vrmSprings){
+      const c = s.dir.clone().multiplyScalar(s.power).add(wv), len = c.length();
+      s.j.settings.gravityPower = len;
+      if (len > 1e-5) s.j.settings.gravityDir.copy(c.divideScalar(len));
+    }
+  }
+}
+function updatePhysStatus(msg){
+  const el = $('#physStatus'); if (!el) return;
+  if (msg){ el.textContent = msg; return; }
+  if (!M) { el.textContent = ''; return; }
+  if (M.physics) el.textContent = physEnabled ? `MMD 物理已启用（${M.physBones.length} 根动态骨）` : '已定格当前物理形态';
+  else if (M.vrmSprings && M.vrmSprings.length) el.textContent = physEnabled ? `VRM 物理已启用（${M.vrmSprings.length} 根骨骼）` : '已定格当前物理形态';
+  else el.textContent = '当前模型没有物理骨骼';
+}
+function initMMDPhysics(model){
+  const mesh = model.meshes[0], mmd = mesh && mesh.geometry.userData.MMD;
+  if (!mmd || !mmd.rigidBodies || !mmd.rigidBodies.length){ updatePhysStatus(); return; }
+  updatePhysStatus('正在加载 MMD 物理引擎…');
+  ensureAmmo().then(()=>{
+    if (M !== model) return;
+    const physBones = [];
+    for (const rb of mmd.rigidBodies){
+      if (rb.type === 0 || rb.boneIndex < 0) continue;
+      const b = mesh.skeleton.bones[rb.boneIndex];
+      if (b && !physBones.includes(b)) physBones.push(b);
+    }
+    model.physBones = physBones;
+    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, mmd.rigidBodies, mmd.constraints, {unitStep:1/60, maxStepNum:3, gravity:getMMDGravity()}));
+    withUnitScale(model, ()=>{ model.physics.reset(); model.physics.warmup(20); });
+    stepGrants();
+    updatePhysStatus();
+  }).catch(err=>{ console.warn('MMDPhysics init failed:', err); if (M === model) updatePhysStatus('物理引擎加载失败'); });
+}
+function resetPhysics(warmupSteps = 12){
+  if (!M) return;
+  if (M.physics){
+    for (const b of M.physBones) resetBone(b);
+    applyGrants();
+    withUnitScale(M, ()=>{ M.physics.reset(); if (warmupSteps) M.physics.warmup(warmupSteps); });
+    stepGrants();
+  }
+  if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.reset();
+}
+function setPhysEnabled(on){
+  physEnabled = !!on;
+  $('#physOn').checked = physEnabled;
+  $('#bPhys').classList.toggle('on', physEnabled);
+  updatePhysStatus();
+}
 
 function autoGround(){
   if (!M || !$('#autoGround').checked) return;
@@ -812,7 +941,7 @@ function applyBody(name){
   for (const sd of ['L','R']){ let def = P[sd] || (P.L && !P.R ? mirrorDef(P.L, sd) : null); if (sd==='R' && !P.R && P.L) def = mirrorDef(P.L,'R'); if (sd==='L' && !P.L && P.R) def = mirrorDef(P.R,'L');
     if (!def) continue; for (const role of ['upperArm','lowerArm','upperLeg','lowerLeg']) if (def[role]) aimRole(sd, role, def[role]); }
   if (P.hand){ for (const sd of ['L','R']){ const h=HAND_P[P.hand]; handState[sd]={c:[...h.c], s:h.s}; applyHand(sd); } syncHandUI(); }
-  applyGrants(); autoGround(); capturePins(); refreshSel(); toast(name);
+  applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); toast(name);
 }
 function mirrorDef(d, sd){ if (sd==='L') return d; const o={}; for (const k in d) o[k]=[-d[k][0], d[k][1], d[k][2]]; return o; }
 
@@ -993,7 +1122,7 @@ function mirror(mode){
   }
   if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; }
   else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; }
-  syncTipUI(); syncHandUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel();
+  syncTipUI(); syncHandUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(12); refreshSel();
 }
 
 // ---------- camera ----------
@@ -1041,11 +1170,21 @@ function drawOverlay(){
 // ---------- render loop ----------
 function resize(){ const w=view.clientWidth, h=view.clientHeight; if (!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(view);
+let lastT = performance.now();
 function loop(){
   requestAnimationFrame(loop);
-  if (tween){ const k = Math.min(1,(performance.now()-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
+  const now = performance.now(), dt = Math.min((now - lastT) / 1000, 1/30); lastT = now;
+  if (tween){ const k = Math.min(1,(now-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
   controls.update(); if (roll) camera.rotateZ(roll*DEG);
-  if (M){ applyGrants(); if (M.vrm){ if (M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); if (M.vrm.expressionManager) M.vrm.expressionManager.update(); } M.container.updateMatrixWorld(true); updateMarkers(); }
+  if (M){
+    applyGrants();
+    if (physEnabled){
+      if (M.physics){ withUnitScale(M, ()=>M.physics.update(dt)); stepGrants(); }
+      if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.update(dt);
+    }
+    if (M.vrm){ if (M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); if (M.vrm.expressionManager) M.vrm.expressionManager.update(); }
+    M.container.updateMatrixWorld(true); updateMarkers();
+  }
   renderer.render(scene, camera); drawOverlay();
 }
 
@@ -1421,7 +1560,7 @@ function applyPose(o){
   applyExprSnap(o.expr || {});
   M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); applyGrants();
   if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
-  M.container.updateMatrixWorld(true); autoGround(); capturePins(); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
+  M.container.updateMatrixWorld(true); autoGround(); capturePins(); resetPhysics(12); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
 }
 const store = { get(){ try { return JSON.parse(localStorage.getItem('posedoll.slots')||'[]'); } catch { return []; } }, set(v){ try { localStorage.setItem('posedoll.slots', JSON.stringify(v)); return true; } catch { toast('浏览器不允许本地保存，请用 JSON 导出'); return false; } } };
 function renderSlots(){ const s = store.get(); const el = $('#slots'); el.innerHTML = s.length ? '' : '<p class="empty">还没有保存的姿势。</p>';
@@ -1452,7 +1591,10 @@ document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide
 $('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel(); };
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); };
+$('#bPhys').onclick = ()=>{ setPhysEnabled(!physEnabled); toast(physEnabled ? '物理模拟已开启' : '物理形态已定格'); };
+$('#physOn').onchange = ()=>setPhysEnabled($('#physOn').checked);
+$('#bPhysReset').onclick = ()=>{ resetPhysics(15); toast('物理已重置'); };
 $('#bMirror').onclick = ()=>mirror('flip'); $('#bMirror2').onclick = ()=>mirror('flip'); $('#bL2R').onclick = ()=>mirror('L2R'); $('#bR2L').onclick = ()=>mirror('R2L');
 $('#pinFeet').onchange = ()=>{ if ($('#pinFeet').checked) capturePins(); else pins.L = pins.R = null; };
 $('#autoGround').onchange = ()=>{ if ($('#autoGround').checked){ pushUndo(); autoGround(); } };
@@ -1466,6 +1608,7 @@ function applyDollColor(){ if (M && M.kind==='doll') M.meshes[0].material.color.
 $('#dollColor').oninput = applyDollColor;
 const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
 pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
+pair('windP','windPn',applyWind); pair('windA','windAn',applyWind);
 $('#hintX').onclick = ()=>$('#hint').remove();
 addEventListener('keydown', e=>{
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type!=='range' && document.activeElement.type!=='checkbox') return;
