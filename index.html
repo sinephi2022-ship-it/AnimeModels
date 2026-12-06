@@ -666,6 +666,7 @@ function afterChange(b){
     else if (legSide) capturePin(legSide);
     else solveLegs();
   }
+  wakePhysics();
   refreshSel();
 }
 function capturePin(sd){ M.container.updateMatrixWorld(true); const F=M.roles[sd].foot; if(F && pins[sd]) pins[sd]={pos:M.container.worldToLocal(F.getWorldPosition(V())), q:F.getWorldQuaternion(Q())}; }
@@ -699,7 +700,9 @@ function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(gr
 
 // ---------- physics (MMD Ammo.js + VRM SpringBone) ----------
 let physEnabled = true;
+let physAwake = 1.8;
 let ammoPromise = null;
+function wakePhysics(sec = 1.8){ physAwake = Math.max(physAwake, sec); }
 function ensureAmmo(){
   if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return Promise.resolve(window.Ammo);
   if (ammoPromise) return ammoPromise;
@@ -751,6 +754,7 @@ function applyWind(){
       if (len > 1e-5) s.j.settings.gravityDir.copy(c.divideScalar(len));
     }
   }
+  wakePhysics(2.2);
 }
 function updatePhysStatus(msg){
   const el = $('#physStatus'); if (!el) return;
@@ -788,18 +792,19 @@ function applyPhysDamping(){
   const d = physDampVal();
   if (M.physMeta && M.physMeta.length){
     for (const it of M.physMeta){
-      const lin = Math.min(0.98, Math.max(it.lin, 0.25 + d * 0.65));
-      const ang = Math.min(0.99, Math.max(it.ang, 0.45 + d * 0.5));
+      const lin = Math.min(0.99, Math.max(it.lin, 0.35 + d * 0.6));
+      const ang = Math.min(0.995, Math.max(it.ang, 0.55 + d * 0.43));
       try { it.body.setDamping(lin, ang); } catch {}
     }
   }
   if (M.vrmSprings && M.vrmSprings.length){
     for (const s of M.vrmSprings) s.j.settings.dragForce = Math.min(0.95, s.drag + d * 0.35);
   }
+  wakePhysics(1.5);
 }
 function clampMMDVelocities(model, d){
   if (!model.physMeta || !model.physMeta.length || !window.Ammo) return;
-  const maxV = 24 - d * 12, maxW = 7.5 - d * 4.5, quietV = 0.08 * d, quietW = 0.12 * d;
+  const maxV = 22 - d * 12, maxW = 6.5 - d * 4.0, quietV = 0.12 * d, quietW = 0.18 * d;
   const tv = new Ammo.btVector3(0, 0, 0);
   try {
     for (const it of model.physMeta){
@@ -816,20 +821,39 @@ function clampMMDVelocities(model, d){
 }
 function snapshotPhysBones(model){
   model.physPrev.clear();
-  for (const b of model.physBones) model.physPrev.set(b, {q:b.quaternion.clone(), p:b.position.clone()});
+  for (const b of model.physBones) model.physPrev.set(b, {q:b.quaternion.clone(), p:b.position.clone(), ax:V(), jitter:0});
 }
 function stepMMDPhysics(model, dt){
   const d = physDampVal();
   if (!model.physPrev.size) snapshotPhysBones(model);
+  if (d > 0.05){
+    if (physAwake <= 0) return; // settled completely still
+    physAwake = Math.max(0, physAwake - dt);
+  }
+  const calm = (d > 0.05 && physAwake < 0.75) ? (physAwake / 0.75) : 1;
   clampMMDVelocities(model, d);
   withUnitScale(model, ()=>model.physics.update(dt));
   clampMMDVelocities(model, d);
   if (d > 0.01){
-    const smooth = 1 - d * 0.62, deadAng = 0.009 * d;
+    const base = (1 - d * 0.58) * calm, deadAng = 0.012 * d;
+    const dq = Q(), curAx = V();
     for (const b of model.physBones){
       const prev = model.physPrev.get(b); if (!prev) continue;
-      const ang = prev.q.angleTo(b.quaternion);
-      const a = ang < deadAng ? 0.08 : smooth;
+      dq.copy(prev.q).invert().multiply(b.quaternion);
+      if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w);
+      const ang = 2 * Math.acos(THREE.MathUtils.clamp(dq.w, 0, 1));
+      curAx.set(dq.x, dq.y, dq.z);
+      const axLen = curAx.length();
+      if (axLen > 1e-5){
+        curAx.divideScalar(axLen);
+        if (prev.ax.lengthSq() > 0.5 && prev.ax.dot(curAx) < -0.15) prev.jitter = Math.min(1, prev.jitter + 0.48);
+        else prev.jitter = Math.max(0, prev.jitter - 0.04);
+        prev.ax.copy(curAx);
+      } else {
+        prev.jitter = Math.max(0, prev.jitter - 0.06);
+      }
+      let a = ang < deadAng ? 0.04 * calm : base * (1 - prev.jitter * 0.94);
+      if (ang > 0.35) a = Math.min(a, (0.25 / ang) * calm);
       prev.q.slerp(b.quaternion, a); b.quaternion.copy(prev.q);
       prev.p.lerp(b.position, a); b.position.copy(prev.p);
     }
@@ -849,11 +873,17 @@ function initMMDPhysics(model){
       const b = mesh.skeleton.bones[rb.boneIndex];
       if (b && !physBones.includes(b)) physBones.push(b);
     }
+    const tunedRbs = mmd.rigidBodies.map(rb=>rb.type === 0 ? rb : {...rb, restitution: 0, friction: Math.min(rb.friction || 0, 0.15)});
+    const tunedCons = mmd.constraints.map(c=>({
+      ...c,
+      springRotation: c.springRotation ? c.springRotation.map(v=>Math.min(v, 80)) : c.springRotation
+    }));
     model.physBones = physBones;
-    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, mmd.rigidBodies, mmd.constraints, {unitStep:1/120, maxStepNum:6, gravity:getMMDGravity()}));
+    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, tunedRbs, tunedCons, {unitStep:1/120, maxStepNum:6, gravity:getMMDGravity()}));
     tuneMMDPhysics(model);
     withUnitScale(model, ()=>{ model.physics.reset(); model.physics.warmup(25); });
     snapshotPhysBones(model);
+    wakePhysics(1.8);
     stepGrants();
     updatePhysStatus();
   }).catch(err=>{ console.warn('MMDPhysics init failed:', err); if (M === model) updatePhysStatus('物理引擎加载失败'); });
@@ -865,6 +895,7 @@ function resetPhysics(warmupSteps = 15){
     applyGrants();
     withUnitScale(M, ()=>{ M.physics.reset(); if (warmupSteps) M.physics.warmup(warmupSteps); });
     snapshotPhysBones(M);
+    wakePhysics(1.8);
     stepGrants();
   }
   if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.reset();
@@ -873,6 +904,7 @@ function setPhysEnabled(on){
   physEnabled = !!on;
   $('#physOn').checked = physEnabled;
   $('#bPhys').classList.toggle('on', physEnabled);
+  if (physEnabled) wakePhysics(1.8);
   updatePhysStatus();
 }
 
@@ -886,7 +918,7 @@ function autoGround(){
 // ---------- undo ----------
 function cloneEye(e){ return e && e.L && e.R ? {L:{...e.L}, R:{...e.R}} : {L:{yaw:e?.yaw||0, pitch:e?.pitch||0}, R:{yaw:e?.yaw||0, pitch:e?.pitch||0}}; }
 function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS(), eye:cloneEye(eyeState), expr:getExprSnap()}; }
-function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, cloneEye(s.eye)); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
+function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, cloneEye(s.eye)); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); wakePhysics(1.8); refreshSel(); }
 function pushUndo(){ if(!M) return; undoS.push(snap()); if (undoS.length>100) undoS.shift(); redoS.length=0; }
 function undo(){ if(!M||!undoS.length) return toast('没有可撤销的操作'); redoS.push(snap()); restore(undoS.pop()); }
 function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); }
@@ -1003,7 +1035,7 @@ function doDrag(e){
   else if (drag.mode==='ik'){
     if (c.role==='foot' && $('#pinFeet').checked && pins[c.side]){ pins[c.side].pos.copy(M.container.worldToLocal(T.clone())); solveLegs(); }
     else { twoBone(drag.A, drag.B, b, T, c.role==='foot'?POLE.leg:POLE.arm); setWorldQ(b, drag.keepQ); }
-    applyGrants(); refreshSel();
+    applyGrants(); wakePhysics(); refreshSel();
   } else { M.container.updateMatrixWorld(true); rotateToward(drag.aimB, b.getWorldPosition(V()), T); afterChange(drag.aimB); }
 }
 
@@ -1074,7 +1106,7 @@ function setTip(sd, deg){
   F.quaternion.multiply(Q().setFromAxisAngle(ax, d1-d0));
   if (info && info.toe){ const tc_ = M.info.get(info.toe); info.toe.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0).applyQuaternion(tc_.RwI), -(d1-d0))); }
   if ($('#pinFeet').checked && pins[sd] && info){ const rise = a => info.h*Math.cos(a) + info.L*Math.sin(a) - info.h; pins[sd].pos.y += rise(d1) - rise(d0); pins[sd].q.multiply(Q().setFromAxisAngle(ax, d1-d0)); solveLegs(); }
-  applyGrants();
+  applyGrants(); wakePhysics();
 }
 function syncTipUI(){ for (const sd of ['L','R']){ $('#tip'+sd).value = tip[sd]; $('#tip'+sd+'n').value = Math.round(tip[sd]); } }
 for (const sd of ['L','R']){
