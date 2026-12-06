@@ -156,14 +156,16 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <section class="pane" id="p-face">
       <h3>视线（眼球方向）</h3>
       <div id="eyeCtrl">
-        <div class="sl"><label>左右 °</label><input type="range" id="eyeY" min="-30" max="30" step="0.5" value="0"><input type="number" id="eyeYn" step="1" value="0"></div>
-        <div class="sl"><label>上下 °</label><input type="range" id="eyeP" min="-25" max="25" step="0.5" value="0"><input type="number" id="eyePn" step="1" value="0"></div>
+        <div class="seg" style="margin-bottom:8px" id="eyeSeg"><button data-e="B" class="on" style="flex:1">双眼</button><button data-e="L" style="flex:1">左眼</button><button data-e="R" style="flex:1">右眼</button></div>
+        <div class="sl"><label>左右 °</label><input type="range" id="eyeY" min="-25" max="25" step="0.5" value="0"><input type="number" id="eyeYn" step="1" value="0"></div>
+        <div class="sl"><label>上下 °</label><input type="range" id="eyeP" min="-20" max="20" step="0.5" value="0"><input type="number" id="eyePn" step="1" value="0"></div>
         <div class="grid4">
           <button id="bEyeCenter">正面</button>
           <button id="bEyeL">看左</button>
           <button id="bEyeR">看右</button>
           <button id="bEyeCam">看镜头</button>
         </div>
+        <label class="ck"><input type="checkbox" id="eyeFollow">持续盯镜头（旋转视角时眼球自动跟随）</label>
       </div>
       <p class="empty" id="eyeEmpty" hidden>当前模型没有眼球骨骼。</p>
       <h3>表情预设</h3>
@@ -206,9 +208,26 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <section class="pane" id="p-scene">
       <h3>物理效果（头发 / 裙子）</h3>
       <label class="ck"><input type="checkbox" id="physOn" checked>实时物理模拟（取消可定格当前形态）</label>
+      <div class="sl"><label>防抖阻尼</label><input type="range" id="physDamp" min="0" max="100" step="1" value="65"><input type="number" id="physDampn" min="0" max="100" value="65"></div>
       <div class="sl"><label>风力</label><input type="range" id="windP" min="0" max="100" step="1" value="0"><input type="number" id="windPn" min="0" max="100" value="0"></div>
       <div class="sl"><label>风向 °</label><input type="range" id="windA" min="-180" max="180" step="5" value="90"><input type="number" id="windAn" value="90"></div>
       <div class="row"><button id="bPhysReset">重置物理</button><span class="note" id="physStatus" style="margin:0"></span></div>
+      <h3>渲染方式</h3>
+      <div class="grid3" id="renderModes">
+        <button data-rm="orig" class="on">原始材质</button>
+        <button data-rm="cel">赛璐璐</button>
+        <button data-rm="clay">石膏素描</button>
+        <button data-rm="line">线稿轮廓</button>
+        <button data-rm="normal">法线视图</button>
+        <button data-rm="wire">线框结构</button>
+      </div>
+      <h3>画面滤镜</h3>
+      <div class="grid4" id="filterPresets"></div>
+      <div class="sl"><label>亮度 %</label><input type="range" id="fltBr" min="50" max="150" step="1" value="100"><input type="number" id="fltBrn" value="100"></div>
+      <div class="sl"><label>对比度 %</label><input type="range" id="fltCt" min="50" max="180" step="1" value="100"><input type="number" id="fltCtn" value="100"></div>
+      <div class="sl"><label>饱和度 %</label><input type="range" id="fltSat" min="0" max="200" step="1" value="100"><input type="number" id="fltSatn" value="100"></div>
+      <div class="sl"><label>色相 °</label><input type="range" id="fltHue" min="-180" max="180" step="1" value="0"><input type="number" id="fltHuen" value="0"></div>
+      <div class="sl"><label>暗角</label><input type="range" id="fltVig" min="0" max="100" step="1" value="0"><input type="number" id="fltVign" value="0"></div>
       <h3>光照（画阴影参考）</h3>
       <div class="sl"><label>方位 °</label><input type="range" id="lAz" min="-180" max="180" value="35"><input type="number" id="lAzn" value="35"></div>
       <div class="sl"><label>高度 °</label><input type="range" id="lEl" min="-10" max="90" value="50"><input type="number" id="lEln" value="50"></div>
@@ -237,7 +256,26 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </aside>
 </main>
 
-<div class="modal" id="mShot"><div class="card"><h2>截图</h2><div class="note">右键图片「另存为」，或长按保存。</div><img id="shotImg" alt="姿势截图"><div class="row"><label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label><span class="sp"></span><button id="shotRe">重新截图</button><button id="shotClose" class="pri">关闭</button></div></div></div>
+<div class="modal" id="mShot"><div class="card"><h2>导出图片</h2>
+  <div class="note" id="shotInfo">正在生成高清图像…</div>
+  <img id="shotImg" alt="导出预览" style="background:repeating-conic-gradient(#ccc 0 25%,#eee 0 50%) 50%/16px 16px">
+  <div class="row">
+    <label for="shotScale" style="font-size:13px;color:var(--mute)">清晰度</label>
+    <select id="shotScale" class="msel" style="max-width:130px">
+      <option value="1">1× 屏幕</option>
+      <option value="2" selected>2× 高清</option>
+      <option value="3">3× 超清</option>
+      <option value="4">4× 4K 级</option>
+    </select>
+    <label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label>
+  </div>
+  <div class="row">
+    <label class="ck"><input type="checkbox" id="shotAlpha">透明背景</label>
+    <label class="ck"><input type="checkbox" id="shotFilter" checked>保留滤镜</label>
+    <label class="ck"><input type="checkbox" id="shotGuides">包含辅助线</label>
+  </div>
+  <div class="row"><button id="shotRe">刷新</button><span class="sp"></span><button id="shotDown" class="pri">下载高清 PNG</button><button id="shotClose">关闭</button></div>
+</div></div>
 
 <div class="modal" id="mLocal"><div class="card"><h2>本地模型</h2>
   <p class="note">支持直接导入 <b>ZIP 压缩包</b>（自动识别日文 Shift-JIS 编码，支持包内多模型）、<b>模型文件夹</b>或单文件（<b>PMX / PMD / VRM / GLB / GLTF</b>）。也可以直接把 ZIP 或文件夹拖进视口。</p>
@@ -277,7 +315,7 @@ const HEIGHT = 1.6;
 
 // ---------- renderer / scene ----------
 const view = $('#view'), ov = $('#ov'), octx = ov.getContext('2d');
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 view.prepend(renderer.domElement);
@@ -407,6 +445,7 @@ function buildDoll(){
 // ---------- model setup ----------
 function disposeModel(){
   if (!M) return; tc.detach(); scene.remove(M.container);
+  restoreOrigMaterials(M);
   if (M.physics && window.Ammo){
     try {
       const p = M.physics;
@@ -510,18 +549,19 @@ function setupModel(obj, meshes, kind, extra={}){
   const {exprs, exprMap} = collectExprs(meshes, extra.vrm);
   const vrmSprings = [];
   if (extra.vrm && extra.vrm.springBoneManager && extra.vrm.springBoneManager.joints){
-    for (const j of extra.vrm.springBoneManager.joints) vrmSprings.push({j, dir:j.settings.gravityDir.clone(), power:j.settings.gravityPower});
+    for (const j of extra.vrm.springBoneManager.joints) vrmSprings.push({j, dir:j.settings.gravityDir.clone(), power:j.settings.gravityPower, drag:j.settings.dragForce});
   }
-  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, ikTwist, physics:null, physBones:[], vrmSprings, center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, ikTwist, physics:null, physBones:[], physPrev:new Map(), physMeta:[], vrmSprings, modeMats:[], center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
   headScale(1);
   undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
-  eyeState.yaw = 0; eyeState.pitch = 0; buildFacePanel();
+  eyeState.L = {yaw:0, pitch:0}; eyeState.R = {yaw:0, pitch:0}; buildFacePanel();
   buildMarkers(); buildBoneList(); select(null);
   if ($('#pinFeet').checked) capturePins();
   autoGround();
   if (kind==='doll') applyDollColor();
+  if (renderMode !== 'orig') applyRenderMode(renderMode);
   if (kind==='mmd') initMMDPhysics(M);
-  else { applyWind(); updatePhysStatus(); }
+  else { applyWind(); applyPhysDamping(); updatePhysStatus(); }
   setView('front', false);
   $('#load').classList.remove('show');
 }
@@ -720,6 +760,83 @@ function updatePhysStatus(msg){
   else if (M.vrmSprings && M.vrmSprings.length) el.textContent = physEnabled ? `VRM 物理已启用（${M.vrmSprings.length} 根骨骼）` : '已定格当前物理形态';
   else el.textContent = '当前模型没有物理骨骼';
 }
+function physDampVal(){ return THREE.MathUtils.clamp((+$('#physDamp').value || 0) / 100, 0, 1); }
+function tuneMMDPhysics(model){
+  const p = model.physics; if (!p) return;
+  try {
+    const si = p.world && p.world.getSolverInfo ? p.world.getSolverInfo() : null;
+    if (si){
+      if (si.set_m_numIterations) si.set_m_numIterations(20);
+      if (si.set_m_splitImpulse) si.set_m_splitImpulse(1);
+      if (si.set_m_splitImpulsePenetrationThreshold) si.set_m_splitImpulsePenetrationThreshold(-0.02);
+      if (si.set_m_erp) si.set_m_erp(0.18);
+    }
+  } catch {}
+  model.physMeta = [];
+  if (p.bodies){
+    for (let i = 0; i < p.bodies.length; i++){
+      const rbObj = p.bodies[i], body = rbObj && rbObj.body, params = rbObj && rbObj.params;
+      if (!body || !params || params.type === 0) continue;
+      try { body.setRestitution(0); } catch {}
+      model.physMeta.push({body, lin: params.positionDamping || 0.2, ang: params.rotationDamping || 0.2});
+    }
+  }
+  applyPhysDamping();
+}
+function applyPhysDamping(){
+  if (!M) return;
+  const d = physDampVal();
+  if (M.physMeta && M.physMeta.length){
+    for (const it of M.physMeta){
+      const lin = Math.min(0.98, Math.max(it.lin, 0.25 + d * 0.65));
+      const ang = Math.min(0.99, Math.max(it.ang, 0.45 + d * 0.5));
+      try { it.body.setDamping(lin, ang); } catch {}
+    }
+  }
+  if (M.vrmSprings && M.vrmSprings.length){
+    for (const s of M.vrmSprings) s.j.settings.dragForce = Math.min(0.95, s.drag + d * 0.35);
+  }
+}
+function clampMMDVelocities(model, d){
+  if (!model.physMeta || !model.physMeta.length || !window.Ammo) return;
+  const maxV = 24 - d * 12, maxW = 7.5 - d * 4.5, quietV = 0.08 * d, quietW = 0.12 * d;
+  const tv = new Ammo.btVector3(0, 0, 0);
+  try {
+    for (const it of model.physMeta){
+      const b = it.body;
+      const lv = b.getLinearVelocity(), lx = lv.x(), ly = lv.y(), lz = lv.z(), ls = Math.hypot(lx, ly, lz);
+      if (ls < quietV && ls > 0){ tv.setValue(0, 0, 0); b.setLinearVelocity(tv); }
+      else if (ls > maxV){ const k = maxV / ls; tv.setValue(lx*k, ly*k, lz*k); b.setLinearVelocity(tv); }
+      const av = b.getAngularVelocity(), ax = av.x(), ay = av.y(), az = av.z(), as = Math.hypot(ax, ay, az);
+      if (as < quietW && as > 0){ tv.setValue(0, 0, 0); b.setAngularVelocity(tv); }
+      else if (as > maxW){ const k = maxW / as; tv.setValue(ax*k, ay*k, az*k); b.setAngularVelocity(tv); }
+    }
+  } catch {}
+  finally { Ammo.destroy(tv); }
+}
+function snapshotPhysBones(model){
+  model.physPrev.clear();
+  for (const b of model.physBones) model.physPrev.set(b, {q:b.quaternion.clone(), p:b.position.clone()});
+}
+function stepMMDPhysics(model, dt){
+  const d = physDampVal();
+  if (!model.physPrev.size) snapshotPhysBones(model);
+  clampMMDVelocities(model, d);
+  withUnitScale(model, ()=>model.physics.update(dt));
+  clampMMDVelocities(model, d);
+  if (d > 0.01){
+    const smooth = 1 - d * 0.62, deadAng = 0.009 * d;
+    for (const b of model.physBones){
+      const prev = model.physPrev.get(b); if (!prev) continue;
+      const ang = prev.q.angleTo(b.quaternion);
+      const a = ang < deadAng ? 0.08 : smooth;
+      prev.q.slerp(b.quaternion, a); b.quaternion.copy(prev.q);
+      prev.p.lerp(b.position, a); b.position.copy(prev.p);
+    }
+  } else {
+    snapshotPhysBones(model);
+  }
+}
 function initMMDPhysics(model){
   const mesh = model.meshes[0], mmd = mesh && mesh.geometry.userData.MMD;
   if (!mmd || !mmd.rigidBodies || !mmd.rigidBodies.length){ updatePhysStatus(); return; }
@@ -733,18 +850,21 @@ function initMMDPhysics(model){
       if (b && !physBones.includes(b)) physBones.push(b);
     }
     model.physBones = physBones;
-    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, mmd.rigidBodies, mmd.constraints, {unitStep:1/60, maxStepNum:3, gravity:getMMDGravity()}));
-    withUnitScale(model, ()=>{ model.physics.reset(); model.physics.warmup(20); });
+    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, mmd.rigidBodies, mmd.constraints, {unitStep:1/120, maxStepNum:6, gravity:getMMDGravity()}));
+    tuneMMDPhysics(model);
+    withUnitScale(model, ()=>{ model.physics.reset(); model.physics.warmup(25); });
+    snapshotPhysBones(model);
     stepGrants();
     updatePhysStatus();
   }).catch(err=>{ console.warn('MMDPhysics init failed:', err); if (M === model) updatePhysStatus('物理引擎加载失败'); });
 }
-function resetPhysics(warmupSteps = 12){
+function resetPhysics(warmupSteps = 15){
   if (!M) return;
   if (M.physics){
     for (const b of M.physBones) resetBone(b);
     applyGrants();
     withUnitScale(M, ()=>{ M.physics.reset(); if (warmupSteps) M.physics.warmup(warmupSteps); });
+    snapshotPhysBones(M);
     stepGrants();
   }
   if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.reset();
@@ -764,8 +884,9 @@ function autoGround(){
 }
 
 // ---------- undo ----------
-function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS(), eye:{...eyeState}, expr:getExprSnap()}; }
-function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, s.eye); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
+function cloneEye(e){ return e && e.L && e.R ? {L:{...e.L}, R:{...e.R}} : {L:{yaw:e?.yaw||0, pitch:e?.pitch||0}, R:{yaw:e?.yaw||0, pitch:e?.pitch||0}}; }
+function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS(), eye:cloneEye(eyeState), expr:getExprSnap()}; }
+function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, cloneEye(s.eye)); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
 function pushUndo(){ if(!M) return; undoS.push(snap()); if (undoS.length>100) undoS.shift(); redoS.length=0; }
 function undo(){ if(!M||!undoS.length) return toast('没有可撤销的操作'); redoS.push(snap()); restore(undoS.pop()); }
 function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); }
@@ -970,7 +1091,8 @@ $('#headS').onchange = ()=>{ slEditing=false; endEdit(); };
 $('#headSn').onchange = ()=>{ if(!M) return; pushUndo(); headScale(THREE.MathUtils.clamp((+$('#headSn').value||100)/100,0.6,1.4)); endEdit(); };
 
 // ---------- face (eyes & expressions) ----------
-const eyeState = {yaw:0, pitch:0};
+const eyeState = {L:{yaw:0, pitch:0}, R:{yaw:0, pitch:0}};
+let eyeSide = 'B';
 const MORPH_CN = {
   'まばたき':'眨眼','笑い':'笑眼','笑い2':'笑眼2','ウィンク':'左眨眼','ウィンク２':'左眨眼2','ウィンク右':'右眨眼','ｳｨﾝｸ右２':'右眨眼2','ｳｨﾝｸ２右':'右眨眼2',
   '見開き':'睁大眼','ジト目':'半睁眼','じと目':'半睁眼','じと目左':'左半睁','じと目右':'右半睁','瞳小':'小瞳孔','目小':'小瞳孔','><':'><眼','><2':'><眼2',
@@ -1016,39 +1138,59 @@ function collectExprs(meshes, vrm){
 function getExprSnap(){ const o = {}; if (!M) return o; for (const e of M.exprs){ const v = e.get(); if (v > 1e-4) o[e.name] = +v.toFixed(4); } return o; }
 function applyExprSnap(o){ if (!M) return; for (const e of M.exprs) e.set(o && o[e.name] ? o[e.name] : 0); }
 function hasEyes(){ return !!(M && (M.roles.L.eye || M.roles.R.eye)); }
+function eyeTargets(){ return eyeSide === 'B' ? ['L','R'] : [eyeSide]; }
 function applyEye(){
   if (!M) return;
   for (const sd of ['L','R']){
     const b = M.roles[sd].eye; if (!b) continue;
-    const c = M.info.get(b);
+    const c = M.info.get(b), st = eyeState[sd];
     const axY = V(0,1,0).applyQuaternion(c.RwI), axX = V(1,0,0).applyQuaternion(c.RwI);
-    b.quaternion.copy(c.restQ).multiply(Q().setFromAxisAngle(axY, eyeState.yaw*DEG)).multiply(Q().setFromAxisAngle(axX, -eyeState.pitch*DEG));
+    b.quaternion.copy(c.restQ).multiply(Q().setFromAxisAngle(axY, st.yaw*DEG)).multiply(Q().setFromAxisAngle(axX, -st.pitch*DEG));
   }
 }
 function syncEyeUI(){
-  $('#eyeY').value = eyeState.yaw; $('#eyeYn').value = Math.round(eyeState.yaw);
-  $('#eyeP').value = eyeState.pitch; $('#eyePn').value = Math.round(eyeState.pitch);
+  const y = eyeSide === 'B' ? (eyeState.L.yaw + eyeState.R.yaw) / 2 : eyeState[eyeSide].yaw;
+  const p = eyeSide === 'B' ? (eyeState.L.pitch + eyeState.R.pitch) / 2 : eyeState[eyeSide].pitch;
+  $('#eyeY').value = y; $('#eyeYn').value = Math.round(y * 10) / 10;
+  $('#eyeP').value = p; $('#eyePn').value = Math.round(p * 10) / 10;
 }
-function setEye(yaw, pitch, record=true){
+function setEye(yaw, pitch, record=true, sides=eyeTargets()){
+  if (!hasEyes()) return;
+  if (record){ pushUndo(); $('#eyeFollow').checked = false; }
+  const cy = THREE.MathUtils.clamp(yaw, -25, 25), cp = THREE.MathUtils.clamp(pitch, -20, 20);
+  for (const sd of sides){ eyeState[sd].yaw = cy; eyeState[sd].pitch = cp; }
+  applyEye(); syncEyeUI(); if (record) afterChange(null);
+}
+function calcEyeToCam(sd){
+  const b = M.roles[sd].eye; if (!b) return null;
+  const c = M.info.get(b);
+  const ep = b.getWorldPosition(V());
+  const dirW = camera.position.clone().sub(ep);
+  if (dirW.lengthSq() < 1e-8) return {yaw:0, pitch:0};
+  dirW.normalize();
+  const pq = b.parent ? b.parent.getWorldQuaternion(Q()) : Q();
+  const neutralW = pq.multiply(c.restQ).multiply(c.RwI);
+  const dirL = dirW.applyQuaternion(neutralW.invert());
+  if (dirL.z < 0.05){
+    const yaw = Math.sign(dirL.x || 1) * 20;
+    const pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(dirL.y, -1, 1)) / DEG, -16, 16);
+    return {yaw, pitch};
+  }
+  return {
+    yaw: THREE.MathUtils.clamp(Math.atan2(dirL.x, dirL.z) / DEG, -22, 22),
+    pitch: THREE.MathUtils.clamp(Math.atan2(dirL.y, Math.hypot(dirL.x, dirL.z)) / DEG, -18, 18)
+  };
+}
+function lookAtCam(record=true){
   if (!hasEyes()) return;
   if (record) pushUndo();
-  eyeState.yaw = THREE.MathUtils.clamp(yaw, -30, 30);
-  eyeState.pitch = THREE.MathUtils.clamp(pitch, -25, 25);
-  applyEye(); syncEyeUI(); afterChange(null);
-}
-function lookAtCam(){
-  if (!hasEyes()) return;
   M.container.updateMatrixWorld(true);
-  const le = M.roles.L.eye, re = M.roles.R.eye;
-  const ep = le && re ? le.getWorldPosition(V()).add(re.getWorldPosition(V())).multiplyScalar(0.5) : (le||re).getWorldPosition(V());
-  const h = M.roles.C.head || (le||re).parent;
-  const dirW = camera.position.clone().sub(ep).normalize();
-  const hDelta = h && M.info.has(h) ? h.getWorldQuaternion(Q()).multiply(M.info.get(h).RwI) : Q();
-  const dirL = dirW.applyQuaternion(hDelta.invert());
-  const z = Math.max(0.08, dirL.z);
-  const yaw = Math.atan2(dirL.x, z) / DEG;
-  const pitch = Math.atan2(dirL.y, Math.hypot(dirL.x, z)) / DEG;
-  setEye(yaw, pitch, true); toast('已看向镜头');
+  for (const sd of eyeTargets()){
+    const res = calcEyeToCam(sd);
+    if (res){ eyeState[sd].yaw = res.yaw; eyeState[sd].pitch = res.pitch; }
+  }
+  applyEye(); syncEyeUI();
+  if (record){ afterChange(null); toast('已看向镜头'); }
 }
 function exprLabel(n){ const cn = MORPH_CN[n] || MORPH_CN[n.toLowerCase()]; return cn ? cn + ' · ' + n : n; }
 function buildFacePanel(){
@@ -1098,16 +1240,18 @@ $('#facePresets').innerHTML = Object.keys(FACE_P).map(k=>`<button data-fp="${k}"
 document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>applyFacePreset(b.dataset.fp));
 $('#exprFilter').oninput = ()=>renderExprList();
 $('#bExprReset').onclick = ()=>applyFacePreset('默认');
+document.querySelectorAll('#eyeSeg button').forEach(b=>b.onclick=()=>{ eyeSide=b.dataset.e; document.querySelectorAll('#eyeSeg button').forEach(x=>x.classList.toggle('on',x===b)); syncEyeUI(); });
 $('#bEyeCenter').onclick = ()=>setEye(0, 0);
-$('#bEyeL').onclick = ()=>setEye(-18, 0);
-$('#bEyeR').onclick = ()=>setEye(18, 0);
-$('#bEyeCam').onclick = lookAtCam;
-$('#eyeY').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } eyeState.yaw=+e.target.value; applyEye(); $('#eyeYn').value=Math.round(eyeState.yaw); afterChange(null); };
+$('#bEyeL').onclick = ()=>setEye(-16, 0);
+$('#bEyeR').onclick = ()=>setEye(16, 0);
+$('#bEyeCam').onclick = ()=>lookAtCam(true);
+$('#eyeFollow').onchange = ()=>{ if ($('#eyeFollow').checked && hasEyes()) lookAtCam(false); };
+$('#eyeY').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } $('#eyeFollow').checked = false; const v=+e.target.value; for (const sd of eyeTargets()) eyeState[sd].yaw=v; applyEye(); $('#eyeYn').value=Math.round(v*10)/10; afterChange(null); };
 $('#eyeY').onchange = ()=>{ slEditing=false; };
-$('#eyeYn').onchange = e=>setEye(+e.target.value||0, eyeState.pitch);
-$('#eyeP').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } eyeState.pitch=+e.target.value; applyEye(); $('#eyePn').value=Math.round(eyeState.pitch); afterChange(null); };
+$('#eyeYn').onchange = e=>{ const p = eyeSide==='B' ? (eyeState.L.pitch+eyeState.R.pitch)/2 : eyeState[eyeSide].pitch; setEye(+e.target.value||0, p); };
+$('#eyeP').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } $('#eyeFollow').checked = false; const v=+e.target.value; for (const sd of eyeTargets()) eyeState[sd].pitch=v; applyEye(); $('#eyePn').value=Math.round(v*10)/10; afterChange(null); };
 $('#eyeP').onchange = ()=>{ slEditing=false; };
-$('#eyePn').onchange = e=>setEye(eyeState.yaw, +e.target.value||0);
+$('#eyePn').onchange = e=>{ const y = eyeSide==='B' ? (eyeState.L.yaw+eyeState.R.yaw)/2 : eyeState[eyeSide].yaw; setEye(y, +e.target.value||0); };
 
 // ---------- mirror ----------
 function sideKey(n){ return n.replace(/左|右/g,'#').replace(/Left|Right/g,'#').replace(/left|right/g,'#').replace(/(^|[_.\s-])[LRlr](?=$|[_.\s-])/g,'$1#'); }
@@ -1120,9 +1264,9 @@ function mirror(mode){
     if (mode==='flip'){ const src = o || b; setDm(b, mirQ(D.get(src))); if (canMove(b) || b===M.center){ const d=P.get(src); b.position.copy(c.restP).add(V(-d.x,d.y,d.z)); } }
     else { const to = mode==='L2R'?'R':'L'; if (c.side===to && o) setDm(b, mirQ(D.get(o))); }
   }
-  if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; }
-  else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; }
-  syncTipUI(); syncHandUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(12); refreshSel();
+  if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; const nl={yaw:-eyeState.R.yaw, pitch:eyeState.R.pitch}, nr={yaw:-eyeState.L.yaw, pitch:eyeState.L.pitch}; eyeState.L=nl; eyeState.R=nr; }
+  else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; eyeState[to]={yaw:-eyeState[fr].yaw, pitch:eyeState[fr].pitch}; }
+  syncTipUI(); syncHandUI(); syncEyeUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(12); refreshSel();
 }
 
 // ---------- camera ----------
@@ -1151,20 +1295,158 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset
 $('#focal').oninput = e=>setFocal(+e.target.value); $('#focaln').onchange = e=>setFocal(+e.target.value||50);
 $('#roll').oninput = e=>{ roll=+e.target.value; $('#rolln').value=roll; }; $('#rolln').onchange = e=>{ roll=THREE.MathUtils.clamp(+e.target.value||0,-45,45); $('#roll').value=roll; };
 
+// ---------- render modes & filters ----------
+let renderMode = 'orig';
+function makeStepTex(vals){
+  const d = new Uint8Array(vals.length * 4);
+  vals.forEach((v, i)=>{ d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; });
+  const t = new THREE.DataTexture(d, vals.length, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+const CEL_GRAD = makeStepTex([105, 185, 255]);
+const LINE_GRAD = makeStepTex([224, 255]);
+function restoreOrigMaterials(model){
+  if (!model) return;
+  model.container.traverse(o=>{
+    if (o.isMesh && o.userData._origMat){ o.material = o.userData._origMat; delete o.userData._origMat; }
+  });
+  if (model.modeMats){ for (const m of model.modeMats) m.dispose && m.dispose(); model.modeMats.length = 0; }
+}
+function makeModeMat(orig, mode){
+  const side = orig && orig.side !== undefined ? orig.side : THREE.FrontSide;
+  const hasAlphaMap = !!(orig && orig.map && (orig.transparent || orig.alphaTest > 0));
+  if (mode === 'cel'){
+    const col = orig && orig.color ? orig.color.clone() : new THREE.Color(0xffffff);
+    const m = new THREE.MeshToonMaterial({
+      color: col, map: (orig && orig.map) || null, alphaMap: (orig && orig.alphaMap) || null,
+      transparent: !!(orig && orig.transparent), opacity: orig && orig.opacity !== undefined ? orig.opacity : 1,
+      alphaTest: (orig && orig.alphaTest) || 0, vertexColors: !!(orig && orig.vertexColors),
+      side, gradientMap: CEL_GRAD
+    });
+    return m;
+  }
+  if (mode === 'clay'){
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xe8e4de, roughness: 0.82, metalness: 0.0, side,
+      map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0
+    });
+    if (hasAlphaMap){
+      m.customProgramCacheKey = ()=>'clay-alpha';
+      m.onBeforeCompile = sh=>{ sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.91, 0.89, 0.87);'); };
+    }
+    return m;
+  }
+  if (mode === 'line'){
+    const m = new THREE.MeshToonMaterial({
+      color: 0xfbfaf7, gradientMap: LINE_GRAD, side,
+      map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0
+    });
+    m.customProgramCacheKey = ()=>'line-ink-' + (hasAlphaMap ? 'a' : 'o');
+    m.onBeforeCompile = sh=>{
+      if (hasAlphaMap) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.985, 0.98, 0.97);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+        vec3 _nv = normalize(normal);
+        vec3 _vv = normalize(vViewPosition);
+        float _ndv = abs(dot(_nv, _vv));
+        float _fw = max(fwidth(_ndv), 0.02);
+        float _ink = smoothstep(0.24 - _fw, 0.24 + _fw * 1.4, _ndv);
+        gl_FragColor.rgb = mix(vec3(0.10, 0.11, 0.13), gl_FragColor.rgb, _ink);
+        #include <dithering_fragment>
+      `);
+    };
+    return m;
+  }
+  if (mode === 'normal') return new THREE.MeshNormalMaterial({side});
+  if (mode === 'wire') return new THREE.MeshStandardMaterial({color: 0x3b444b, roughness: 0.9, wireframe: true, side: THREE.DoubleSide});
+  return orig;
+}
+function applyRenderMode(mode){
+  renderMode = mode;
+  document.querySelectorAll('#renderModes button').forEach(b=>b.classList.toggle('on', b.dataset.rm === mode));
+  if (!M) return;
+  restoreOrigMaterials(M);
+  if (mode === 'orig'){ if (M.kind === 'doll') applyDollColor(); return; }
+  const created = [];
+  M.container.traverse(o=>{
+    if (!o.isMesh || o === ground) return;
+    o.userData._origMat = o.material;
+    if (Array.isArray(o.material)){
+      const arr = o.material.map(mt=>{ const nm = makeModeMat(mt, mode); created.push(nm); return nm; });
+      o.material = arr;
+    } else {
+      const nm = makeModeMat(o.material, mode); created.push(nm); o.material = nm;
+    }
+  });
+  M.modeMats = created;
+}
+document.querySelectorAll('#renderModes button').forEach(b=>b.onclick=()=>applyRenderMode(b.dataset.rm));
+
+const FILTER_P = {
+  '无':{br:100,ct:100,sat:100,hue:0,sep:0,vig:0},
+  '黑白素描':{br:102,ct:118,sat:0,hue:0,sep:0,vig:12},
+  '日系暖光':{br:105,ct:104,sat:114,hue:-6,sep:18,vig:10},
+  '清冷蓝调':{br:98,ct:108,sat:92,hue:12,sep:0,vig:18},
+  '复古胶片':{br:102,ct:92,sat:82,hue:-8,sep:32,vig:32},
+  '高对比':{br:104,ct:138,sat:110,hue:0,sep:0,vig:15},
+  '电影暗角':{br:96,ct:116,sat:90,hue:6,sep:8,vig:45},
+  '柔光梦幻':{br:112,ct:88,sat:108,hue:0,sep:8,vig:15}
+};
+const flt = {preset:'无', br:100, ct:100, sat:100, hue:0, sep:0, vig:0};
+function buildFilterCSS(){
+  const parts = [];
+  if (flt.br !== 100) parts.push(`brightness(${flt.br}%)`);
+  if (flt.ct !== 100) parts.push(`contrast(${flt.ct}%)`);
+  if (flt.sat !== 100) parts.push(`saturate(${flt.sat}%)`);
+  if (flt.hue !== 0) parts.push(`hue-rotate(${flt.hue}deg)`);
+  if (flt.sep > 0) parts.push(`sepia(${flt.sep}%)`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+function applyFilter(){
+  flt.br = +$('#fltBr').value; flt.ct = +$('#fltCt').value; flt.sat = +$('#fltSat').value;
+  flt.hue = +$('#fltHue').value; flt.vig = +$('#fltVig').value;
+  renderer.domElement.style.filter = buildFilterCSS();
+}
+function setFilterPreset(name){
+  const p = FILTER_P[name] || FILTER_P['无'];
+  flt.preset = name; flt.sep = p.sep || 0;
+  $('#fltBr').value = $('#fltBrn').value = p.br;
+  $('#fltCt').value = $('#fltCtn').value = p.ct;
+  $('#fltSat').value = $('#fltSatn').value = p.sat;
+  $('#fltHue').value = $('#fltHuen').value = p.hue;
+  $('#fltVig').value = $('#fltVign').value = p.vig;
+  document.querySelectorAll('#filterPresets button').forEach(b=>b.classList.toggle('on', b.dataset.fp2 === name));
+  applyFilter();
+}
+$('#filterPresets').innerHTML = Object.keys(FILTER_P).map(k=>`<button data-fp2="${k}"${k==='无'?' class="on"':''}>${k}</button>`).join('');
+document.querySelectorAll('[data-fp2]').forEach(b=>b.onclick=()=>setFilterPreset(b.dataset.fp2));
+
 // ---------- overlay ----------
-function drawOverlay(){
-  const w = ov.clientWidth, h = ov.clientHeight, dpr = Math.min(devicePixelRatio,2);
-  if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
-  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
-  if ($('#ovThirds').checked){ octx.strokeStyle='rgba(20,24,26,.28)'; octx.lineWidth=1; octx.beginPath(); for (const k of [1/3,2/3]){ octx.moveTo(w*k,0); octx.lineTo(w*k,h); octx.moveTo(0,h*k); octx.lineTo(w,h*k);} octx.stroke(); }
+function drawVignette(ctx, w, h, amt){
+  if (!amt || amt <= 0) return;
+  const r0 = Math.min(w, h) * 0.34, r1 = Math.hypot(w, h) * 0.56;
+  const g = ctx.createRadialGradient(w/2, h/2, r0, w/2, h/2, r1);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(10,14,18,${(amt / 100 * 0.72).toFixed(3)})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+function drawGuides(ctx, w, h, scale=1){
+  if ($('#ovThirds').checked){ ctx.strokeStyle='rgba(20,24,26,.28)'; ctx.lineWidth=1*scale; ctx.beginPath(); for (const k of [1/3,2/3]){ ctx.moveTo(w*k,0); ctx.lineTo(w*k,h); ctx.moveTo(0,h*k); ctx.lineTo(w,h*k);} ctx.stroke(); }
   if ($('#ovHorizon').checked){
     const fw = camera.getWorldDirection(V()); fw.y = 0; if (fw.lengthSq() < 1e-6) return; fw.normalize(); const rt = V(-fw.z,0,fw.x);
     const pts = [-0.5,0.5].map(s=>{ const p = camera.position.clone().addScaledVector(fw,1000).addScaledVector(rt,s*1000*0.3); p.project(camera); return [(p.x+1)/2*w, (1-p.y)/2*h, p.z]; });
     if (pts.some(p=>p[2]>1)) return;
     const [a,b] = pts; const dx=b[0]-a[0], dy=b[1]-a[1]; const L = Math.hypot(dx,dy)||1; const ux=dx/L, uy=dy/L, E=Math.hypot(w,h)*2;
-    octx.strokeStyle='rgba(18,163,154,.9)'; octx.lineWidth=1.5; octx.setLineDash([8,6]); octx.beginPath(); octx.moveTo(a[0]-ux*E, a[1]-uy*E); octx.lineTo(a[0]+ux*E, a[1]+uy*E); octx.stroke(); octx.setLineDash([]);
-    const t = (8 - a[0])/(ux||1e-6); const ly = a[1]+uy*t; if (ly>14 && ly<h-4){ octx.fillStyle='rgba(11,111,105,.95)'; octx.font='12px "Noto Sans SC",sans-serif'; octx.fillText('视平线', 8, ly-5); }
+    ctx.strokeStyle='rgba(18,163,154,.9)'; ctx.lineWidth=1.5*scale; ctx.setLineDash([8*scale,6*scale]); ctx.beginPath(); ctx.moveTo(a[0]-ux*E, a[1]-uy*E); ctx.lineTo(a[0]+ux*E, a[1]+uy*E); ctx.stroke(); ctx.setLineDash([]);
+    const t = (8*scale - a[0])/(ux||1e-6); const ly = a[1]+uy*t; if (ly>14*scale && ly<h-4*scale){ ctx.fillStyle='rgba(11,111,105,.95)'; ctx.font=`${Math.round(12*scale)}px "Noto Sans SC",sans-serif`; ctx.fillText('视平线', 8*scale, ly-5*scale); }
   }
+}
+function drawOverlay(){
+  const w = ov.clientWidth, h = ov.clientHeight, dpr = Math.min(devicePixelRatio,2);
+  if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
+  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
+  drawVignette(octx, w, h, flt.vig);
+  drawGuides(octx, w, h, 1);
 }
 
 // ---------- render loop ----------
@@ -1178,8 +1460,9 @@ function loop(){
   controls.update(); if (roll) camera.rotateZ(roll*DEG);
   if (M){
     applyGrants();
+    if ($('#eyeFollow').checked && hasEyes()) lookAtCam(false);
     if (physEnabled){
-      if (M.physics){ withUnitScale(M, ()=>M.physics.update(dt)); stepGrants(); }
+      if (M.physics){ stepMMDPhysics(M, dt); stepGrants(); }
       if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.update(dt);
     }
     if (M.vrm){ if (M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); if (M.vrm.expressionManager) M.vrm.expressionManager.update(); }
@@ -1544,7 +1827,7 @@ view.addEventListener('drop', async e=>{
 });
 
 // ---------- save / load ----------
-function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS(), eye:{...eyeState}, expr:getExprSnap()};
+function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS(), eye:cloneEye(eyeState), expr:getExprSnap()};
   for (const b of M.bones){ const c=M.info.get(b); const dq = 1-Math.abs(b.quaternion.dot(c.restQ)); const dp = b.position.distanceTo(c.restP);
     if (dq>1e-7 || dp>1e-6) o.bones[b.name] = [...b.quaternion.toArray().map(x=>+x.toFixed(6)), ...(dp>1e-6? b.position.toArray().map(x=>+x.toFixed(6)) : [])]; }
   if ($('#withCam').checked) o.camera = {p:camera.position.toArray(), t:controls.target.toArray(), fov:camera.fov, roll};
@@ -1556,7 +1839,7 @@ function applyPose(o){
   for (const k in o.bones){ const b = byName.get(k); if (!b) continue; const a=o.bones[k]; b.quaternion.fromArray(a); if (a.length>=7) b.position.fromArray(a,4); n++; }
   for (const g of M.grants) if (o.bones[g.t.name]) g.last.copy(grantQ(g.p.quaternion, g.ratio));
   if (o.tip) Object.assign(tip, o.tip); if (o.headScale) headScale(o.headScale); if (o.hands) Object.assign(handState, JSON.parse(JSON.stringify(o.hands)));
-  if (o.eye) Object.assign(eyeState, o.eye); else { eyeState.yaw = 0; eyeState.pitch = 0; }
+  Object.assign(eyeState, cloneEye(o.eye));
   applyExprSnap(o.expr || {});
   M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); applyGrants();
   if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
@@ -1574,15 +1857,53 @@ $('#bImport').onclick = ()=>{ try { applyPose(JSON.parse($('#json').value)); } c
 $('#bImportFile').onclick = ()=>$('#fJson').click();
 $('#fJson').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; try { applyPose(JSON.parse(await f.text())); } catch(err){ toast('导入失败：'+err.message); } e.target.value=''; };
 
-// ---------- screenshot ----------
+// ---------- HD screenshot & export ----------
+let shotBlobUrl = null;
 function shot(){
-  const clean = $('#shotClean').checked; const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
+  const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+  const scale = +$('#shotScale').value || 2;
+  const maxDim = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
+  const clampK = Math.min(scale, maxDim / Math.max(w, h));
+  const outW = Math.max(1, Math.round(w * clampK)), outH = Math.max(1, Math.round(h * clampK));
+  const clean = $('#shotClean').checked, alpha = $('#shotAlpha').checked, useFlt = $('#shotFilter').checked, guides = $('#shotGuides').checked;
+  const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
+  const oldBg = scene.background, oldPR = renderer.getPixelRatio();
   if (clean){ if(points){points.visible=false; lines.visible=false;} tc.visible=false; grid.visible=false; }
-  renderer.render(scene, camera); const url = renderer.domElement.toDataURL('image/png');
+  if (alpha){ scene.background = null; renderer.setClearColor(0x000000, 0); }
+  renderer.setPixelRatio(1); renderer.setSize(outW, outH, false);
+  renderer.render(scene, camera);
+  const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+  const ctx = c.getContext('2d');
+  if (useFlt){ const fcss = buildFilterCSS(); if (fcss !== 'none') ctx.filter = fcss; }
+  ctx.drawImage(renderer.domElement, 0, 0, outW, outH);
+  ctx.filter = 'none';
+  if (useFlt && !alpha && flt.vig > 0) drawVignette(ctx, outW, outH, flt.vig);
+  if (guides) drawGuides(ctx, outW, outH, outW / w);
+  // restore viewport
+  scene.background = oldBg; renderer.setClearColor(0x000000, 1);
+  renderer.setPixelRatio(oldPR); renderer.setSize(w, h, false);
   if (points){ points.visible=vis[0]; lines.visible=vis[1]; } tc.visible=vis[2]; grid.visible=vis[3];
-  $('#shotImg').src = url; $('#mShot').classList.add('show');
+  renderer.render(scene, camera);
+  $('#mShot').classList.add('show');
+  $('#shotInfo').textContent = `导出尺寸：${outW} × ${outH} px · PNG${alpha?'（透明背景）':''}`;
+  c.toBlob(blob=>{
+    if (!blob) return;
+    if (shotBlobUrl) URL.revokeObjectURL(shotBlobUrl);
+    shotBlobUrl = URL.createObjectURL(blob);
+    $('#shotImg').src = shotBlobUrl;
+  }, 'image/png');
 }
-$('#bShot').onclick = shot; $('#shotRe').onclick = shot; $('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
+$('#bShot').onclick = shot; $('#shotRe').onclick = shot;
+for (const id of ['shotScale','shotClean','shotAlpha','shotFilter','shotGuides']) $('#'+id).onchange = ()=>{ if ($('#mShot').classList.contains('show')) shot(); };
+$('#shotDown').onclick = ()=>{
+  if (!shotBlobUrl) return;
+  const d = new Date(), p = n=>String(n).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = shotBlobUrl;
+  a.download = `posedoll-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  a.click(); toast('已开始下载高清 PNG');
+};
+$('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
 
 // ---------- misc UI ----------
 let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800); }
@@ -1591,7 +1912,7 @@ document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide
 $('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); eyeState.yaw=eyeState.pitch=0; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); };
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); $('#eyeFollow').checked=false; eyeState.L={yaw:0,pitch:0}; eyeState.R={yaw:0,pitch:0}; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); };
 $('#bPhys').onclick = ()=>{ setPhysEnabled(!physEnabled); toast(physEnabled ? '物理模拟已开启' : '物理形态已定格'); };
 $('#physOn').onchange = ()=>setPhysEnabled($('#physOn').checked);
 $('#bPhysReset').onclick = ()=>{ resetPhysics(15); toast('物理已重置'); };
@@ -1604,11 +1925,14 @@ for (const id of ['showMarkers','showBones']) $('#'+id).onchange = applyVis;
 $('#ovGrid').onchange = ()=>grid.visible = $('#ovGrid').checked;
 $('#shadow').onchange = ()=>{ key.castShadow = $('#shadow').checked; ground.visible = $('#shadow').checked; };
 $('#bg').oninput = e=>{ scene.background.set(e.target.value); view.style.background = e.target.value; };
-function applyDollColor(){ if (M && M.kind==='doll') M.meshes[0].material.color.set($('#dollColor').value); }
+function applyDollColor(){ if (M && M.kind==='doll' && renderMode==='orig') M.meshes[0].material.color.set($('#dollColor').value); }
 $('#dollColor').oninput = applyDollColor;
 const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
 pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
+pair('physDamp','physDampn',applyPhysDamping);
 pair('windP','windPn',applyWind); pair('windA','windAn',applyWind);
+const onFltCustom = ()=>{ flt.preset=''; document.querySelectorAll('#filterPresets button').forEach(b=>b.classList.remove('on')); applyFilter(); };
+pair('fltBr','fltBrn',onFltCustom); pair('fltCt','fltCtn',onFltCustom); pair('fltSat','fltSatn',onFltCustom); pair('fltHue','fltHuen',onFltCustom); pair('fltVig','fltVign',onFltCustom);
 $('#hintX').onclick = ()=>$('#hint').remove();
 addEventListener('keydown', e=>{
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type!=='range' && document.activeElement.type!=='checkbox') return;
