@@ -2272,11 +2272,19 @@ for (const id of ['shotScale','shotClean','shotAlpha','shotFilter','shotGuides']
 $('#shotDown').onclick = ()=>{
   if (!shotBlobUrl) return;
   const d = new Date(), p = n=>String(n).padStart(2,'0');
+  const name = `posedoll-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  if (claudeDl){
+    fetch(shotBlobUrl).then(r=>r.blob()).then(blob=>claudeDl.save({filename:name, data:blob}))
+      .then(()=>toast('已保存高清 PNG'), e=>toast(e && e.code==='declined' ? '已取消保存' : '这里无法保存文件，可右键预览图另存'));
+    return;
+  }
   const a = document.createElement('a');
-  a.href = shotBlobUrl;
-  a.download = `posedoll-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  a.href = shotBlobUrl; a.download = name;
   a.click(); toast('已开始下载高清 PNG');
 };
+// 在 Claude 网页版里通过平台的下载能力保存文件；普通网页上 window.claude 不存在，走普通下载
+let claudeDl = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d=>{ claudeDl = d; }).catch(()=>{});
 $('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
 
 // ---------- misc UI ----------
