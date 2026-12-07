@@ -66,7 +66,7 @@ main{flex:1;display:flex;min-height:0}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 aside{width:360px;flex:none;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 body.nopanel aside{display:none}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px;gap:2px;border-bottom:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px;gap:2px;border-bottom:1px solid var(--line)}
 .tabs button{flex-direction:column;gap:2px;border:0;background:transparent;min-height:50px;padding:4px 0;font-size:12px;color:var(--mute);border-radius:9px}
 .tabs button:hover{background:var(--chip);color:var(--ink)}
 .tabs button.on{background:var(--acc-soft);color:var(--acc-ink);font-weight:600}
@@ -97,6 +97,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .ck input{width:17px;height:17px;accent-color:var(--acc);flex:none}
 .selbox .selname{font-weight:700;font-size:16px}
 .selbox .selsub{color:var(--mute);font-size:12px;margin-bottom:8px;overflow-wrap:anywhere}
+#exprList .sl{grid-template-columns:7.6em minmax(0,1fr) 3.8em}
+#exprList .sl label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pane>h3,.card h3{font-size:13px;margin:14px 2px 8px;font-weight:700}
 .empty{color:var(--mute);font-size:13px}
 #boneList{border:1px solid var(--line);border-radius:9px;max-height:320px;overflow-y:auto;background:var(--bg)}
 #boneList button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;min-height:30px;padding:3px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
@@ -158,6 +161,8 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   <symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M6 9h12M12 9v6m0 0-3 6m3-6 3 6"/></symbol>
   <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v4.5M20.5 12H16"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h16a3 3 0 1 1-3 3"/><path d="M3 16h7"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
 </svg>
 <header class="bar">
@@ -167,12 +172,14 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <option value="girl">动漫少女（VRM 示例）</option>
     <option value="seed">Seed-san（VRM 示例）</option>
     <option value="miku">初音未来（MMD 经典版）</option>
-    <option value="local">本地模型…</option>
+    <optgroup id="savedGroup" label="本地已保存" hidden></optgroup>
+    <option value="local">导入 / 管理本地模型…</option>
   </select>
   <span class="vsep"></span>
   <button id="bUndo" class="ghost ic" title="撤销（Ctrl+Z）" aria-label="撤销"><svg class="i"><use href="#i-undo"/></svg></button>
   <button id="bRedo" class="ghost ic" title="重做（Ctrl+Y）" aria-label="重做"><svg class="i"><use href="#i-redo"/></svg></button>
   <span class="sp"></span>
+  <button id="bPhys" class="on" title="开关头发 / 裙子实时物理（关闭可定格飘动形态）"><svg class="i"><use href="#i-wind"/></svg><span class="lbl">物理</span></button>
   <button id="bMirror" class="ghost" title="左右镜像整个姿势（M）"><svg class="i"><use href="#i-mirror"/></svg><span class="lbl">镜像</span></button>
   <button id="bReset" class="ghost" title="恢复初始姿势"><svg class="i"><use href="#i-reset"/></svg><span class="lbl">重置</span></button>
   <button id="bHelp" class="ghost ic" title="快捷键（?）" aria-label="快捷键"><svg class="i"><use href="#i-help"/></svg></button>
@@ -202,6 +209,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <nav class="tabs" id="tabs">
       <button data-t="joint" class="on"><svg class="i"><use href="#i-joint"/></svg>关节</button>
       <button data-t="hand"><svg class="i"><use href="#i-hand"/></svg>手</button>
+      <button data-t="face"><svg class="i"><use href="#i-face"/></svg>面部</button>
       <button data-t="body"><svg class="i"><use href="#i-body"/></svg>身体</button>
       <button data-t="cam"><svg class="i"><use href="#i-lens"/></svg>镜头</button>
       <button data-t="scene"><svg class="i"><use href="#i-sun"/></svg>场景</button>
@@ -223,6 +231,28 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
       <div class="box"><h3>手势预设</h3><div class="grid4" id="handPresets"></div></div>
       <div class="box"><h3>手指弯曲</h3><div id="fingerSl"></div>
         <p class="note">要更细：在「关节」里点选单个指节微调。选中手腕后按 <kbd>F</kbd> 镜头会凑近手部。</p></div>
+    </section>
+
+    <section class="pane" id="p-face">
+      <div class="box"><h3>视线 <small>眼球方向</small></h3>
+      <div id="eyeCtrl">
+        <div class="seg" style="margin-bottom:8px" id="eyeSeg"><button data-e="B" class="on">双眼</button><button data-e="L">左眼</button><button data-e="R">右眼</button></div>
+        <div class="sl"><label>左右 °</label><input type="range" id="eyeY" min="-25" max="25" step="0.5" value="0"><input type="number" id="eyeYn" step="1" value="0"></div>
+        <div class="sl"><label>上下 °</label><input type="range" id="eyeP" min="-20" max="20" step="0.5" value="0"><input type="number" id="eyePn" step="1" value="0"></div>
+        <div class="grid4">
+          <button id="bEyeCenter">正面</button>
+          <button id="bEyeL">看左</button>
+          <button id="bEyeR">看右</button>
+          <button id="bEyeCam">看镜头</button>
+        </div>
+        <label class="ck"><input type="checkbox" id="eyeFollow">持续盯镜头（旋转视角时眼球自动跟随）</label>
+      </div>
+      <p class="empty" id="eyeEmpty" hidden>当前模型没有眼球骨骼。</p></div>
+      <div class="box"><h3>表情预设</h3>
+      <div class="grid4" id="facePresets"></div></div>
+      <div class="box"><h3>表情微调 <small>Morph</small></h3>
+      <div class="row"><input class="txt" id="exprFilter" placeholder="搜索表情…" style="flex:1"><button id="bExprReset">重置</button></div>
+      <div id="exprList" style="max-height:360px;overflow-y:auto;padding-right:2px"></div></div>
     </section>
 
     <section class="pane" id="p-body">
@@ -269,6 +299,28 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
         <div class="sl"><label>主光</label><input type="range" id="lKey" min="0" max="6" step="0.1" value="2.6"><input type="number" id="lKeyn" step="0.1" value="2.6"></div>
         <div class="sl"><label>环境光</label><input type="range" id="lAmb" min="0" max="4" step="0.1" value="1.3"><input type="number" id="lAmbn" step="0.1" value="1.3"></div>
         <label class="ck"><input type="checkbox" id="shadow" checked>地面投影</label></div>
+      <div class="box"><h3>渲染方式</h3>
+      <div class="grid3" id="renderModes">
+        <button data-rm="orig" class="on">原始材质</button>
+        <button data-rm="cel">赛璐璐</button>
+        <button data-rm="clay">石膏素描</button>
+        <button data-rm="line">线稿轮廓</button>
+        <button data-rm="normal">法线视图</button>
+        <button data-rm="wire">线框结构</button>
+      </div></div>
+      <div class="box"><h3>画面滤镜</h3>
+      <div class="grid4" id="filterPresets" style="margin-bottom:8px"></div>
+      <div class="sl"><label>亮度 %</label><input type="range" id="fltBr" min="50" max="150" step="1" value="100"><input type="number" id="fltBrn" value="100"></div>
+      <div class="sl"><label>对比度 %</label><input type="range" id="fltCt" min="50" max="180" step="1" value="100"><input type="number" id="fltCtn" value="100"></div>
+      <div class="sl"><label>饱和度 %</label><input type="range" id="fltSat" min="0" max="200" step="1" value="100"><input type="number" id="fltSatn" value="100"></div>
+      <div class="sl"><label>色相 °</label><input type="range" id="fltHue" min="-180" max="180" step="1" value="0"><input type="number" id="fltHuen" value="0"></div>
+      <div class="sl"><label>暗角</label><input type="range" id="fltVig" min="0" max="100" step="1" value="0"><input type="number" id="fltVign" value="0"></div></div>
+      <div class="box"><h3>物理效果 <small>头发 / 裙子</small></h3>
+      <label class="ck"><input type="checkbox" id="physOn" checked>实时物理模拟（取消可定格当前形态）</label>
+      <div class="sl"><label>防抖阻尼</label><input type="range" id="physDamp" min="0" max="100" step="1" value="65"><input type="number" id="physDampn" min="0" max="100" value="65"></div>
+      <div class="sl"><label>风力</label><input type="range" id="windP" min="0" max="100" step="1" value="0"><input type="number" id="windPn" min="0" max="100" value="0"></div>
+      <div class="sl"><label>风向 °</label><input type="range" id="windA" min="-180" max="180" step="5" value="90"><input type="number" id="windAn" value="90"></div>
+      <div class="row"><button id="bPhysReset">重置物理</button><span class="note" id="physStatus" style="margin:0"></span></div></div>
       <div class="box"><h3>颜色</h3>
         <div class="row"><span style="width:4.8em;font-size:13px;color:var(--mute)">背景</span><div class="sw" id="bgSw"><button data-bg="#d6dadd" class="on" style="background:#d6dadd" aria-label="浅灰"></button><button data-bg="#efe9df" style="background:#efe9df" aria-label="纸色"></button><button data-bg="#2b3034" style="background:#2b3034" aria-label="深灰"></button><button data-bg="#ffffff" style="background:#fff" aria-label="白色"></button><input type="color" id="bg" value="#d6dadd" aria-label="自定义背景色"></div></div>
         <div class="row"><span style="width:4.8em;font-size:13px;color:var(--mute)">木偶</span><input type="color" id="dollColor" value="#d8b48c" aria-label="木偶颜色" style="width:34px;height:30px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)"></div></div>
@@ -293,12 +345,25 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </aside>
 </main>
 
-<div class="modal" id="mShot"><div class="card"><h2>截图</h2><div class="note">右键图片「另存为」，或长按保存。</div><img id="shotImg" alt="姿势截图"><div class="row"><label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label><span class="sp"></span><button id="shotRe">重新截图</button><button id="shotClose" class="pri">关闭</button></div></div></div>
-
-<div class="modal" id="mLocal"><div class="card"><h2>加载本地模型</h2>
-  <p class="note">支持 <b>PMX / PMD</b>（MMD，选整个模型文件夹才能带上贴图）、<b>VRM</b>、<b>GLB / GLTF</b>。文件只在你的浏览器里读取，不会上传。</p>
-  <p class="note">更精细的初音未来模型（如 YYB、Tda 式）通常不允许二次分发，需要你自己从作者页面下载并遵守其使用条款，然后在这里打开。也可以直接把文件夹拖进视口。</p>
-  <div class="row" style="margin-top:14px"><button class="pri" id="bPickDir">选择模型文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">取消</button></div>
+<div class="modal" id="mShot"><div class="card"><h2>导出图片</h2>
+  <div class="note" id="shotInfo">正在生成高清图像…</div>
+  <img id="shotImg" alt="导出预览" style="background:repeating-conic-gradient(#ccc 0 25%,#eee 0 50%) 50%/16px 16px">
+  <div class="row">
+    <label for="shotScale" style="font-size:13px;color:var(--mute)">清晰度</label>
+    <select id="shotScale" class="msel" style="max-width:130px">
+      <option value="1">1× 屏幕</option>
+      <option value="2" selected>2× 高清</option>
+      <option value="3">3× 超清</option>
+      <option value="4">4× 4K 级</option>
+    </select>
+    <label class="ck"><input type="checkbox" id="shotClean" checked>隐藏关节点和网格</label>
+  </div>
+  <div class="row">
+    <label class="ck"><input type="checkbox" id="shotAlpha">透明背景</label>
+    <label class="ck"><input type="checkbox" id="shotFilter" checked>保留滤镜</label>
+    <label class="ck"><input type="checkbox" id="shotGuides">包含辅助线</label>
+  </div>
+  <div class="row"><button id="shotRe">刷新</button><span class="sp"></span><button id="shotDown" class="pri">下载高清 PNG</button><button id="shotClose">关闭</button></div>
 </div></div>
 
 <div class="modal" id="mHelp"><div class="card"><h2>操作和快捷键</h2>
@@ -320,8 +385,18 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   <div class="row"><span class="sp"></span><button class="pri" id="helpClose">知道了</button></div>
 </div></div>
 
+<div class="modal" id="mLocal"><div class="card"><h2>本地模型</h2>
+  <p class="note">支持直接导入 <b>ZIP 压缩包</b>（自动识别日文 Shift-JIS 编码，支持包内多模型）、<b>模型文件夹</b>或单文件（<b>PMX / PMD / VRM / GLB / GLTF</b>）。也可以直接把 ZIP 或文件夹拖进视口。</p>
+  <p class="note">模型仅保存在你的浏览器本地（IndexedDB），不会上传到服务器；使用第三方模型请遵守作者的使用条款。</p>
+  <label class="ck" style="margin-bottom:8px"><input type="checkbox" id="saveLocal" checked>保存到本浏览器（下次打开自动出现在顶部模型列表）</label>
+  <div class="row"><button class="pri" id="bPickZip">选择 ZIP 压缩包</button><button id="bPickDir">选择文件夹</button><button id="bPickFiles">选择文件</button><span class="sp"></span><button id="localClose">关闭</button></div>
+  <h3>已保存的本地模型</h3>
+  <div id="savedList"><p class="empty">还没有保存的本地模型。</p></div>
+</div></div>
+
+<input type="file" id="fZip" multiple hidden accept=".zip,application/zip,application/x-zip-compressed">
 <input type="file" id="fDir" webkitdirectory directory multiple hidden>
-<input type="file" id="fFiles" multiple hidden accept=".pmx,.pmd,.vrm,.glb,.gltf,.bin,.png,.jpg,.jpeg,.bmp,.tga,.spa,.sph,.dds">
+<input type="file" id="fFiles" multiple hidden accept=".zip,.pmx,.pmd,.vrm,.glb,.gltf,.bin,.png,.jpg,.jpeg,.bmp,.tga,.spa,.sph,.dds">
 <input type="file" id="fJson" accept=".json,application/json" hidden>
 
 <script type="importmap">
@@ -332,6 +407,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MMDLoader } from 'three/addons/loaders/MMDLoader.js';
+import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
+import { MMDPhysics } from 'three/addons/animation/MMDPhysics.js';
+import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MMDParser } from 'three/addons/libs/mmdparser.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -345,7 +423,7 @@ const HEIGHT = 1.6;
 
 // ---------- renderer / scene ----------
 const view = $('#view'), ov = $('#ov'), octx = ov.getContext('2d');
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 view.prepend(renderer.domElement);
@@ -387,18 +465,18 @@ const undoS = [], redoS = [];
 const tip = {L:0, R:0};
 const pins = {L:null, R:null};
 
-const ROLE_CN = {root:'全身',center:'重心',hips:'胯部',pelvis:'下半身',spine:'腰',chest:'胸',upperChest:'上胸',neck:'脖子',head:'头',shoulder:'肩',upperArm:'上臂',lowerArm:'前臂',hand:'手腕',upperLeg:'大腿',lowerLeg:'小腿',foot:'脚踝',toe:'脚趾'};
+const ROLE_CN = {root:'全身',center:'重心',hips:'胯部',pelvis:'下半身',spine:'腰',chest:'胸',upperChest:'上胸',neck:'脖子',head:'头',eye:'眼',shoulder:'肩',upperArm:'上臂',lowerArm:'前臂',hand:'手腕',upperLeg:'大腿',lowerLeg:'小腿',foot:'脚踝',toe:'脚尖'};
 const FING_CN = {thumb:'拇指',index:'食指',middle:'中指',ring:'无名指',little:'小指'};
 const FINGERS = ['thumb','index','middle','ring','little'];
 const TABLE = {
   root:['root','全ての親','armature'], center:['センター','center'], hips:['hips','pelvis'], pelvis:['下半身'],
   spine:['spine','上半身','spine01'], chest:['chest','spine1','上半身2','spine02'], upperChest:['upperchest','spine2','上半身3'],
-  neck:['neck','首'], head:['head','頭'],
+  neck:['neck','首'], head:['head','頭'], eye:['eye','目'],
   shoulder:['shoulder','肩','clavicle'], upperArm:['upperarm','arm','腕'], lowerArm:['lowerarm','forearm','ひじ','elbow'], hand:['hand','手首','wrist'],
-  upperLeg:['upperleg','upleg','thigh','足'], lowerLeg:['lowerleg','leg','calf','shin','ひざ','knee'], foot:['foot','足首','ankle'], toe:['toes','toe','toebase','足先ex']
+  upperLeg:['upperleg','upleg','thigh','足'], lowerLeg:['lowerleg','leg','calf','shin','ひざ','knee'], foot:['foot','足首','ankle'], toe:['toes','toe','toebase','足先ex','つま先']
 };
 const LOOK = {}; for (const r in TABLE) for (const n of TABLE[r]) LOOK[n] = r;
-const SIDED = new Set(['shoulder','upperArm','lowerArm','hand','upperLeg','lowerLeg','foot','toe']);
+const SIDED = new Set(['eye','shoulder','upperArm','lowerArm','hand','upperLeg','lowerLeg','foot','toe']);
 
 function classify(name){
   const raw = name.toLowerCase();
@@ -410,12 +488,15 @@ function classify(name){
   const base = s.replace(/左|右|left|right/g,'').replace(/(^|[_.\s-])[lr](?=$|[_.\s-])/g,'$1').replace(/[_.\s:\-]/g,'');
   const out = {side, role:null, finger:null, helper:false};
   if (/^j_(sec|adj)_/.test(raw)) { out.helper = true; return out; }
-  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|^目$|eye/.test(base)) { out.helper = true; return out; }
+  if (/ik/.test(base) || /^(足|ひざ|足首)d$/.test(base) || /捩|twist|両目|ダミー|dummy/.test(base)) { out.helper = true; return out; }
   const r = LOOK[base];
   if (r && (!SIDED.has(r) || side)) { out.role = r; return out; }
   if (/先|end|tip|nub/.test(base)) { out.helper = true; return out; }
   const f = /thumb|親指/.test(base)?'thumb':/index|人指|人差/.test(base)?'index':/middle|中指/.test(base)?'middle':/ring|薬指/.test(base)?'ring':/little|pinky|小指/.test(base)?'little':null;
-  if (f && side) out.finger = f;
+  if (f && side){
+    if (f !== 'thumb' && /0$/.test(base)) { out.helper = true; return out; }
+    out.finger = f;
+  }
   return out;
 }
 
@@ -472,6 +553,15 @@ function buildDoll(){
 // ---------- model setup ----------
 function disposeModel(){
   if (!M) return; tc.detach(); scene.remove(M.container);
+  restoreOrigMaterials(M);
+  if (M.physics && window.Ammo){
+    try {
+      const p = M.physics;
+      if (p.constraints) for (const c of p.constraints){ if (c.constraint){ p.world.removeConstraint(c.constraint); Ammo.destroy(c.constraint); } }
+      if (p.bodies) for (const b of p.bodies){ if (b.body){ p.world.removeRigidBody(b.body); Ammo.destroy(b.body); } }
+      if (p.world) Ammo.destroy(p.world);
+    } catch {}
+  }
   M.container.traverse(o=>{ if(o.geometry) o.geometry.dispose(); const ms = o.material? (Array.isArray(o.material)?o.material:[o.material]):[]; for(const m of ms){ for(const k in m){ const v=m[k]; if(v&&v.isTexture) v.dispose(); } m.dispose&&m.dispose(); } });
   if (points){ scene.remove(points, lines); points.geometry.dispose(); lines.geometry.dispose(); points=lines=null; }
   for (const u of (M.blobs||[])) URL.revokeObjectURL(u);
@@ -497,12 +587,22 @@ function setupModel(obj, meshes, kind, extra={}){
   // depth
   for (const b of bones){ let d=0, p=b.parent; while(p){ if(set.has(p)) d++; p=p.parent; } info.get(b).depth = d; }
   const kids = b => b.children.filter(c=>set.has(c));
+  // skinned bones (for preferring weighted toe/eye candidates)
+  const skinned = new Set();
+  for (const m of meshes){
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    if (!si || !sw) continue;
+    const step = Math.max(1, Math.floor(si.count / 12000));
+    for (let i = 0; i < si.count; i += step) for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0.01) skinned.add(m.skeleton.bones[si.getComponent(i, k)]);
+  }
   // roles
   const roles = {L:{},R:{},C:{}};
+  const toeScore = b => (skinned.has(b) ? 100 : 0) + (b.parent && info.get(b.parent)?.role === 'foot' ? 20 : 0) - info.get(b).depth;
   for (const b of bones){ const c=info.get(b); if(!c.role) continue;
-    if (c.role==='toe' && kids(b).length===0 && !/toe/i.test(b.name)) { c.role=null; c.helper=true; continue; }
     const tgt = SIDED.has(c.role)? roles[c.side] : roles.C;
-    if (!tgt[c.role] || info.get(tgt[c.role]).depth > c.depth) tgt[c.role] = b; }
+    if (!tgt[c.role]) tgt[c.role] = b;
+    else if (c.role === 'toe'){ if (toeScore(b) > toeScore(tgt[c.role])) tgt[c.role] = b; }
+    else if (info.get(tgt[c.role]).depth > c.depth) tgt[c.role] = b; }
   for (const b of bones){ const c=info.get(b); if (c.role){ const tgt = SIDED.has(c.role)?roles[c.side]:roles.C; if (tgt[c.role]!==b){ c.role=null; } } }
   // facing: character's left should be +X
   container.updateMatrixWorld(true);
@@ -527,6 +627,26 @@ function setupModel(obj, meshes, kind, extra={}){
   // MMD grants
   const grants = [];
   for (const m of meshes){ const g = m.geometry.userData.MMD && m.geometry.userData.MMD.grants; if (g) for (const e of g){ if(!e.affectRotation) continue; const t=m.skeleton.bones[e.index], p=m.skeleton.bones[e.parentIndex]; if(t&&p) grants.push({t,p,ratio:e.ratio,last:Q()}); } }
+  // MMD helper IKs (single-bone deformation/aim helpers such as arm W-bones, sleeves, collar, hips)
+  const ikSolvers = [], ikReset = [], ikTwist = [];
+  for (const m of meshes){
+    const rawIks = m.geometry.userData.MMD && m.geometry.userData.MMD.iks;
+    if (!rawIks || !rawIks.length) continue;
+    const sb = m.skeleton.bones, kept = [];
+    for (const ik of rawIks){
+      if (!ik.links || ik.links.length !== 1) continue;
+      const targetB = sb[ik.target], linkB = sb[ik.links[0].index];
+      if (!targetB || !linkB) continue;
+      if (!targetB.parent || !set.has(targetB.parent) || targetB.parent === roles.C.root) continue;
+      const lc = info.get(linkB);
+      if (!lc || lc.role || lc.finger) continue;
+      if (/目|eye/i.test(linkB.name) || /目|eye/i.test(targetB.name)) continue;
+      kept.push({...ik, iteration: Math.min(ik.iteration || 10, 12)});
+      if (!ikReset.includes(linkB)) ikReset.push(linkB);
+      if (/(腕|ひじ)w$/i.test(linkB.name)) ikTwist.push({link: linkB, ref: targetB.parent, ratio: /腕w$/i.test(linkB.name) ? 0.55 : 0.5});
+    }
+    if (kept.length) ikSolvers.push(new CCDIKSolver(m, kept));
+  }
   const center = roles.C.center || roles.C.hips || null;
   let root = roles.C.root || null;
   if (!root && center){ let p=center; while(p.parent && set.has(p.parent)) p=p.parent; if (p!==center) root=p; }
@@ -534,13 +654,22 @@ function setupModel(obj, meshes, kind, extra={}){
   const feet = {};
   for (const sd of ['L','R']){ const F=roles[sd].foot; if(!F) continue; const T=roles[sd].toe; let ball=T; if(!ball){ const k=info.get(F).kids; ball=k.length?k[0]:null; }
     if (ball){ const a=container.worldToLocal(F.getWorldPosition(V())), bl=container.worldToLocal(ball.getWorldPosition(V())); feet[sd]={h:Math.max(0,a.y-bl.y), L:Math.hypot(bl.z-a.z, bl.x-a.x), toe:T}; } }
-  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, center, root, feet, set, blobs:extra.blobs||[], vrm:extra.vrm||null};
+  const {exprs, exprMap} = collectExprs(meshes, extra.vrm);
+  const vrmSprings = [];
+  if (extra.vrm && extra.vrm.springBoneManager && extra.vrm.springBoneManager.joints){
+    for (const j of extra.vrm.springBoneManager.joints) vrmSprings.push({j, dir:j.settings.gravityDir.clone(), power:j.settings.gravityPower, drag:j.settings.dragForce});
+  }
+  M = {kind, obj, container, pivot, meshes, bones, info, roles, hands, grants, ikSolvers, ikReset, ikTwist, physics:null, physBones:[], physPrev:new Map(), physMeta:[], vrmSprings, modeMats:[], center, root, feet, set, exprs, exprMap, blobs:extra.blobs||[], vrm:extra.vrm||null};
   headScale(1);
   undoS.length = redoS.length = 0; tip.L = tip.R = 0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI();
+  eyeState.L = {yaw:0, pitch:0}; eyeState.R = {yaw:0, pitch:0}; buildFacePanel();
   buildMarkers(); buildBoneList(); select(null);
   if ($('#pinFeet').checked) capturePins();
   autoGround();
   if (kind==='doll') applyDollColor();
+  if (renderMode !== 'orig') applyRenderMode(renderMode);
+  if (kind==='mmd') initMMDPhysics(M);
+  else { applyWind(); applyPhysDamping(); updatePhysStatus(); }
   setView('front', false);
   $('#load').classList.remove('show');
 }
@@ -641,17 +770,251 @@ function afterChange(b){
   applyGrants();
   if ($('#pinFeet').checked && b){
     const legSide = ['L','R'].find(sd=>legChain(sd).includes(b));
-    if (b===M.root || (M.center && isAbove(b, M.center))) capturePins();
+    if (b===M.root || (M.center && isAbove(b, M.center)) || (b===M.center && !drag && tcMode==='rotate')) capturePins();
     else if (legSide) capturePin(legSide);
     else solveLegs();
   }
+  wakePhysics();
   refreshSel();
 }
 function capturePin(sd){ M.container.updateMatrixWorld(true); const F=M.roles[sd].foot; if(F && pins[sd]) pins[sd]={pos:M.container.worldToLocal(F.getWorldPosition(V())), q:F.getWorldQuaternion(Q())}; }
 function endEdit(){ autoGround(); refreshSel(); }
 
-function applyGrants(){ if(!M) return; const I=Q(); for (const g of M.grants){ const nd = I.clone().slerp(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
-function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(Q().slerp(g.p.quaternion, g.ratio)); }
+function grantQ(q, ratio){
+  if (!ratio) return Q();
+  const s = ratio < 0 ? q.clone().invert() : q;
+  return Q().slerp(s, Math.min(1, Math.abs(ratio)));
+}
+function stepGrants(){ for (const g of M.grants){ const nd = grantQ(g.p.quaternion, g.ratio); g.t.quaternion.multiply(g.last.clone().invert()).multiply(nd); g.last.copy(nd); } }
+function applyGrants(){
+  if (!M) return;
+  stepGrants();
+  if (M.ikSolvers && M.ikSolvers.length){
+    for (const b of M.ikReset) b.quaternion.copy(M.info.get(b).restQ);
+    M.container.updateMatrixWorld(true);
+    for (const s of M.ikSolvers) s.update();
+    if (M.ikTwist && M.ikTwist.length){
+      M.container.updateMatrixWorld(true);
+      for (const tw of M.ikTwist){
+        const qL = tw.link.getWorldQuaternion(Q()), qR = tw.ref.getWorldQuaternion(Q());
+        qL.slerp(qR, tw.ratio);
+        setWorldQ(tw.link, qL);
+      }
+    }
+    stepGrants();
+  }
+}
+function resyncGrants(){ if(!M) return; for (const g of M.grants) g.last.copy(grantQ(g.p.quaternion, g.ratio)); }
+
+// ---------- physics (MMD Ammo.js + VRM SpringBone) ----------
+let physEnabled = true;
+let physAwake = 1.8;
+let ammoPromise = null;
+function wakePhysics(sec = 1.8){ physAwake = Math.max(physAwake, sec); }
+function ensureAmmo(){
+  if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return Promise.resolve(window.Ammo);
+  if (ammoPromise) return ammoPromise;
+  const urls = [
+    'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/jsm/libs/ammo.wasm.js',
+    'https://cdn.jsdelivr.net/gh/kripken/ammo.js@main/builds/ammo.wasm.js'
+  ];
+  ammoPromise = (async ()=>{
+    for (const url of urls){
+      try {
+        await new Promise((res, rej)=>{
+          const sc = document.createElement('script');
+          sc.src = url; sc.onload = res; sc.onerror = rej;
+          document.head.appendChild(sc);
+        });
+        if (typeof window.Ammo === 'function') window.Ammo = await window.Ammo();
+        if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return window.Ammo;
+      } catch(e){ console.warn('Ammo load failed:', url, e); }
+    }
+    throw new Error('物理引擎加载失败');
+  })();
+  return ammoPromise;
+}
+function withUnitScale(model, fn){
+  const s = model.container.scale.clone(), p = model.container.position.clone();
+  model.container.scale.set(1, 1, 1);
+  model.container.position.set(p.x / (s.x || 1), p.y / (s.y || 1), p.z / (s.z || 1));
+  model.container.updateMatrixWorld(true);
+  try { return fn(); }
+  finally {
+    model.container.scale.copy(s);
+    model.container.position.copy(p);
+    model.container.updateMatrixWorld(true);
+  }
+}
+function getMMDGravity(){
+  const p = +$('#windP').value || 0, a = (+$('#windA').value || 0) * DEG, f = p * 1.4;
+  return V(Math.sin(a) * f, -98, Math.cos(a) * f);
+}
+function applyWind(){
+  if (!M) return;
+  if (M.physics) M.physics.setGravity(getMMDGravity());
+  if (M.vrmSprings && M.vrmSprings.length){
+    const p = (+$('#windP').value || 0) / 100, a = (+$('#windA').value || 0) * DEG;
+    const wv = V(Math.sin(a) * p * 1.8, 0, Math.cos(a) * p * 1.8);
+    for (const s of M.vrmSprings){
+      const c = s.dir.clone().multiplyScalar(s.power).add(wv), len = c.length();
+      s.j.settings.gravityPower = len;
+      if (len > 1e-5) s.j.settings.gravityDir.copy(c.divideScalar(len));
+    }
+  }
+  wakePhysics(2.2);
+}
+function updatePhysStatus(msg){
+  const el = $('#physStatus'); if (!el) return;
+  if (msg){ el.textContent = msg; return; }
+  if (!M) { el.textContent = ''; return; }
+  if (M.physics) el.textContent = physEnabled ? `MMD 物理已启用（${M.physBones.length} 根动态骨）` : '已定格当前物理形态';
+  else if (M.vrmSprings && M.vrmSprings.length) el.textContent = physEnabled ? `VRM 物理已启用（${M.vrmSprings.length} 根骨骼）` : '已定格当前物理形态';
+  else el.textContent = '当前模型没有物理骨骼';
+}
+function physDampVal(){ return THREE.MathUtils.clamp((+$('#physDamp').value || 0) / 100, 0, 1); }
+function tuneMMDPhysics(model){
+  const p = model.physics; if (!p) return;
+  try {
+    const si = p.world && p.world.getSolverInfo ? p.world.getSolverInfo() : null;
+    if (si){
+      if (si.set_m_numIterations) si.set_m_numIterations(20);
+      if (si.set_m_splitImpulse) si.set_m_splitImpulse(1);
+      if (si.set_m_splitImpulsePenetrationThreshold) si.set_m_splitImpulsePenetrationThreshold(-0.02);
+      if (si.set_m_erp) si.set_m_erp(0.18);
+    }
+  } catch {}
+  model.physMeta = [];
+  if (p.bodies){
+    for (let i = 0; i < p.bodies.length; i++){
+      const rbObj = p.bodies[i], body = rbObj && rbObj.body, params = rbObj && rbObj.params;
+      if (!body || !params || params.type === 0) continue;
+      try { body.setRestitution(0); } catch {}
+      model.physMeta.push({body, lin: params.positionDamping || 0.2, ang: params.rotationDamping || 0.2});
+    }
+  }
+  applyPhysDamping();
+}
+function applyPhysDamping(){
+  if (!M) return;
+  const d = physDampVal();
+  if (M.physMeta && M.physMeta.length){
+    for (const it of M.physMeta){
+      const lin = Math.min(0.99, Math.max(it.lin, 0.35 + d * 0.6));
+      const ang = Math.min(0.995, Math.max(it.ang, 0.55 + d * 0.43));
+      try { it.body.setDamping(lin, ang); } catch {}
+    }
+  }
+  if (M.vrmSprings && M.vrmSprings.length){
+    for (const s of M.vrmSprings) s.j.settings.dragForce = Math.min(0.95, s.drag + d * 0.35);
+  }
+  wakePhysics(1.5);
+}
+function clampMMDVelocities(model, d){
+  if (!model.physMeta || !model.physMeta.length || !window.Ammo) return;
+  const maxV = 22 - d * 12, maxW = 6.5 - d * 4.0, quietV = 0.12 * d, quietW = 0.18 * d;
+  const tv = new Ammo.btVector3(0, 0, 0);
+  try {
+    for (const it of model.physMeta){
+      const b = it.body;
+      const lv = b.getLinearVelocity(), lx = lv.x(), ly = lv.y(), lz = lv.z(), ls = Math.hypot(lx, ly, lz);
+      if (ls < quietV && ls > 0){ tv.setValue(0, 0, 0); b.setLinearVelocity(tv); }
+      else if (ls > maxV){ const k = maxV / ls; tv.setValue(lx*k, ly*k, lz*k); b.setLinearVelocity(tv); }
+      const av = b.getAngularVelocity(), ax = av.x(), ay = av.y(), az = av.z(), as = Math.hypot(ax, ay, az);
+      if (as < quietW && as > 0){ tv.setValue(0, 0, 0); b.setAngularVelocity(tv); }
+      else if (as > maxW){ const k = maxW / as; tv.setValue(ax*k, ay*k, az*k); b.setAngularVelocity(tv); }
+    }
+  } catch {}
+  finally { Ammo.destroy(tv); }
+}
+function snapshotPhysBones(model){
+  model.physPrev.clear();
+  for (const b of model.physBones) model.physPrev.set(b, {q:b.quaternion.clone(), p:b.position.clone(), ax:V(), jitter:0});
+}
+function stepMMDPhysics(model, dt){
+  const d = physDampVal();
+  if (!model.physPrev.size) snapshotPhysBones(model);
+  if (d > 0.05){
+    if (physAwake <= 0) return; // settled completely still
+    physAwake = Math.max(0, physAwake - dt);
+  }
+  const calm = (d > 0.05 && physAwake < 0.75) ? (physAwake / 0.75) : 1;
+  clampMMDVelocities(model, d);
+  withUnitScale(model, ()=>model.physics.update(dt));
+  clampMMDVelocities(model, d);
+  if (d > 0.01){
+    const base = (1 - d * 0.58) * calm, deadAng = 0.012 * d;
+    const dq = Q(), curAx = V();
+    for (const b of model.physBones){
+      const prev = model.physPrev.get(b); if (!prev) continue;
+      dq.copy(prev.q).invert().multiply(b.quaternion);
+      if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w);
+      const ang = 2 * Math.acos(THREE.MathUtils.clamp(dq.w, 0, 1));
+      curAx.set(dq.x, dq.y, dq.z);
+      const axLen = curAx.length();
+      if (axLen > 1e-5){
+        curAx.divideScalar(axLen);
+        if (prev.ax.lengthSq() > 0.5 && prev.ax.dot(curAx) < -0.15) prev.jitter = Math.min(1, prev.jitter + 0.48);
+        else prev.jitter = Math.max(0, prev.jitter - 0.04);
+        prev.ax.copy(curAx);
+      } else {
+        prev.jitter = Math.max(0, prev.jitter - 0.06);
+      }
+      let a = ang < deadAng ? 0.04 * calm : base * (1 - prev.jitter * 0.94);
+      if (ang > 0.35) a = Math.min(a, (0.25 / ang) * calm);
+      prev.q.slerp(b.quaternion, a); b.quaternion.copy(prev.q);
+      prev.p.lerp(b.position, a); b.position.copy(prev.p);
+    }
+  } else {
+    snapshotPhysBones(model);
+  }
+}
+function initMMDPhysics(model){
+  const mesh = model.meshes[0], mmd = mesh && mesh.geometry.userData.MMD;
+  if (!mmd || !mmd.rigidBodies || !mmd.rigidBodies.length){ updatePhysStatus(); return; }
+  updatePhysStatus('正在加载 MMD 物理引擎…');
+  ensureAmmo().then(()=>{
+    if (M !== model) return;
+    const physBones = [];
+    for (const rb of mmd.rigidBodies){
+      if (rb.type === 0 || rb.boneIndex < 0) continue;
+      const b = mesh.skeleton.bones[rb.boneIndex];
+      if (b && !physBones.includes(b)) physBones.push(b);
+    }
+    const tunedRbs = mmd.rigidBodies.map(rb=>rb.type === 0 ? rb : {...rb, restitution: 0, friction: Math.min(rb.friction || 0, 0.15)});
+    const tunedCons = mmd.constraints.map(c=>({
+      ...c,
+      springRotation: c.springRotation ? c.springRotation.map(v=>Math.min(v, 80)) : c.springRotation
+    }));
+    model.physBones = physBones;
+    model.physics = withUnitScale(model, ()=> new MMDPhysics(mesh, tunedRbs, tunedCons, {unitStep:1/120, maxStepNum:6, gravity:getMMDGravity()}));
+    tuneMMDPhysics(model);
+    withUnitScale(model, ()=>{ model.physics.reset(); model.physics.warmup(25); });
+    snapshotPhysBones(model);
+    wakePhysics(1.8);
+    stepGrants();
+    updatePhysStatus();
+  }).catch(err=>{ console.warn('MMDPhysics init failed:', err); if (M === model) updatePhysStatus('物理引擎加载失败'); });
+}
+function resetPhysics(warmupSteps = 15){
+  if (!M) return;
+  if (M.physics){
+    for (const b of M.physBones) resetBone(b);
+    applyGrants();
+    withUnitScale(M, ()=>{ M.physics.reset(); if (warmupSteps) M.physics.warmup(warmupSteps); });
+    snapshotPhysBones(M);
+    wakePhysics(1.8);
+    stepGrants();
+  }
+  if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.reset();
+}
+function setPhysEnabled(on){
+  physEnabled = !!on;
+  $('#physOn').checked = physEnabled;
+  $('#bPhys').classList.toggle('on', physEnabled);
+  if (physEnabled) wakePhysics(1.8);
+  updatePhysStatus();
+}
 
 function autoGround(){
   if (!M || !$('#autoGround').checked) return;
@@ -661,8 +1024,9 @@ function autoGround(){
 }
 
 // ---------- undo ----------
-function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS()}; }
-function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); syncTipUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); refreshSel(); }
+function cloneEye(e){ return e && e.L && e.R ? {L:{...e.L}, R:{...e.R}} : {L:{yaw:e?.yaw||0, pitch:e?.pitch||0}, R:{yaw:e?.yaw||0, pitch:e?.pitch||0}}; }
+function snap(){ return {b:M.bones.map(b=>[...b.quaternion.toArray(), ...b.position.toArray()]), y:M.container.position.y, tip:{...tip}, hs:curHS(), eye:cloneEye(eyeState), expr:getExprSnap()}; }
+function restore(s){ M.bones.forEach((b,i)=>{ b.quaternion.fromArray(s.b[i]); b.position.fromArray(s.b[i],4); }); M.container.position.y=s.y; Object.assign(tip,s.tip); if (s.hs) headScale(s.hs); if (s.eye) Object.assign(eyeState, cloneEye(s.eye)); if (s.expr) applyExprSnap(s.expr); syncTipUI(); syncEyeUI(); syncExprUI(); resyncGrants(); M.container.updateMatrixWorld(true); capturePins(); wakePhysics(1.8); refreshSel(); }
 function pushUndo(){ if(!M) return; undoS.push(snap()); if (undoS.length>100) undoS.shift(); redoS.length=0; }
 function undo(){ if(!M||!undoS.length) return toast('没有可撤销的操作'); redoS.push(snap()); restore(undoS.pop()); }
 function redo(){ if(!M||!redoS.length) return; undoS.push(snap()); restore(redoS.pop()); }
@@ -797,7 +1161,7 @@ function doDrag(e){
   else if (drag.mode==='ik'){
     if (c.role==='foot' && $('#pinFeet').checked && pins[c.side]){ pins[c.side].pos.copy(M.container.worldToLocal(T.clone())); solveLegs(); }
     else { twoBone(drag.A, drag.B, b, T, c.role==='foot'?POLE.leg:POLE.arm); setWorldQ(b, drag.keepQ); }
-    applyGrants(); refreshSel();
+    applyGrants(); wakePhysics(); refreshSel();
   } else { M.container.updateMatrixWorld(true); rotateToward(drag.aimB, b.getWorldPosition(V()), T); afterChange(drag.aimB); }
 }
 
@@ -852,11 +1216,11 @@ function aimRole(sd, role, dir){
 }
 function applyBody(name){
   if (!M) return; pushUndo(); const P = BODY_P[name];
-  M.bones.forEach(resetBone); tip.L = tip.R = 0; syncTipUI(); M.container.position.y = 0;
+  M.bones.forEach(resetBone); resyncGrants(); tip.L = tip.R = 0; syncTipUI(); M.container.position.y = 0;
   for (const sd of ['L','R']){ let def = P[sd] || (P.L && !P.R ? mirrorDef(P.L, sd) : null); if (sd==='R' && !P.R && P.L) def = mirrorDef(P.L,'R'); if (sd==='L' && !P.L && P.R) def = mirrorDef(P.R,'L');
     if (!def) continue; for (const role of ['upperArm','lowerArm','upperLeg','lowerLeg']) if (def[role]) aimRole(sd, role, def[role]); }
   if (P.hand){ for (const sd of ['L','R']){ const h=HAND_P[P.hand]; handState[sd]={c:[...h.c], s:h.s}; applyHand(sd); } syncHandUI(); }
-  resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel(); toast(name);
+  applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); toast(name);
 }
 function mirrorDef(d, sd){ if (sd==='L') return d; const o={}; for (const k in d) o[k]=[-d[k][0], d[k][1], d[k][2]]; return o; }
 
@@ -868,7 +1232,7 @@ function setTip(sd, deg){
   F.quaternion.multiply(Q().setFromAxisAngle(ax, d1-d0));
   if (info && info.toe){ const tc_ = M.info.get(info.toe); info.toe.quaternion.multiply(Q().setFromAxisAngle(V(1,0,0).applyQuaternion(tc_.RwI), -(d1-d0))); }
   if ($('#pinFeet').checked && pins[sd] && info){ const rise = a => info.h*Math.cos(a) + info.L*Math.sin(a) - info.h; pins[sd].pos.y += rise(d1) - rise(d0); pins[sd].q.multiply(Q().setFromAxisAngle(ax, d1-d0)); solveLegs(); }
-  applyGrants();
+  applyGrants(); wakePhysics();
 }
 function syncTipUI(){ for (const sd of ['L','R']){ $('#tip'+sd).value = tip[sd]; $('#tip'+sd+'n').value = Math.round(tip[sd]); } }
 for (const sd of ['L','R']){
@@ -884,6 +1248,169 @@ $('#headS').oninput = ()=>{ if(!M) return; if(!slEditing){ pushUndo(); slEditing
 $('#headS').onchange = ()=>{ slEditing=false; endEdit(); };
 $('#headSn').onchange = ()=>{ if(!M) return; pushUndo(); headScale(THREE.MathUtils.clamp((+$('#headSn').value||100)/100,0.6,1.4)); endEdit(); };
 
+// ---------- face (eyes & expressions) ----------
+const eyeState = {L:{yaw:0, pitch:0}, R:{yaw:0, pitch:0}};
+let eyeSide = 'B';
+const MORPH_CN = {
+  'まばたき':'眨眼','笑い':'笑眼','笑い2':'笑眼2','ウィンク':'左眨眼','ウィンク２':'左眨眼2','ウィンク右':'右眨眼','ｳｨﾝｸ右２':'右眨眼2','ｳｨﾝｸ２右':'右眨眼2',
+  '見開き':'睁大眼','ジト目':'半睁眼','じと目':'半睁眼','じと目左':'左半睁','じと目右':'右半睁','瞳小':'小瞳孔','目小':'小瞳孔','><':'><眼','><2':'><眼2',
+  'あ':'嘴 あ','あ2':'嘴 あ2','い':'嘴 い','う':'嘴 う','え':'嘴 え','お':'嘴 お','わ':'大张嘴','わはは':'大笑嘴','にっこり':'微笑嘴','むっ':'嘟嘴','口角サゲ':'撇嘴','ω':'猫嘴','ω2':'猫嘴2',
+  '困る':'困扰眉','怒り':'生气眉','おこ':'生气眉','真面目':'认真眉','真面目2':'认真眉2','キリッ':'认真眉','にこり':'开心眉','にこり2':'开心眉2','まゆ上':'抬眉','まゆ下':'压眉','上':'抬眉','下':'压眉','寄せ':'皱眉',
+  '涙':'眼泪','赤面':'脸红','チーク増し':'红晕','チーク2':'红晕2','桜':'樱花','腕まくり':'卷袖',
+  'happy':'开心','angry':'生气','sad':'难过','relaxed':'放松','surprised':'惊讶','blink':'闭眼','blinkleft':'左眨眼','blinkright':'右眨眼','aa':'嘴 A','ih':'嘴 I','ou':'嘴 U','ee':'嘴 E','oh':'嘴 O','neutral':'默认'
+};
+const FACE_P = {
+  '默认':[],
+  '微笑':[[['笑い','happy'],0.75],[['にっこり','にこり','relaxed'],0.8]],
+  '开心':[[['笑い','happy'],1],[['わはは','わ','あ','aa'],0.7],[['にこり','にっこり'],0.5]],
+  '眨眼':[[['ウィンク','ウィンク２','blinkleft'],1],[['にっこり','happy'],0.5]],
+  '闭眼':[[['まばたき','blink'],1]],
+  '惊讶':[[['見開き','surprised'],1],[['瞳小','目小'],0.45],[['お','あ','oh'],0.7],[['まゆ上','上'],0.8]],
+  '生气':[[['おこ','怒り','angry'],1],[['キリッ','真面目'],0.6],[['むっ','口角サゲ'],0.7]],
+  '困扰':[[['困る','sad'],1],[['涙'],0.6],[['口角サゲ','むっ'],0.4]]
+};
+function collectExprs(meshes, vrm){
+  const exprs = [], exprMap = new Map();
+  if (vrm && vrm.expressionManager && vrm.expressionManager.expressions){
+    for (const e of vrm.expressionManager.expressions){
+      const name = e.expressionName; if (!name || exprMap.has(name.toLowerCase())) continue;
+      const item = {name, get:()=>vrm.expressionManager.getValue(name)||0, set:v=>{ vrm.expressionManager.setValue(name, v); vrm.expressionManager.update(); }};
+      exprs.push(item); exprMap.set(name.toLowerCase(), item);
+    }
+  } else {
+    const byName = new Map();
+    for (const m of meshes){
+      if (!m.morphTargetDictionary || !m.morphTargetInfluences) continue;
+      for (const [name, idx] of Object.entries(m.morphTargetDictionary)){
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push({m, idx});
+      }
+    }
+    for (const [name, refs] of byName){
+      const item = {name, get:()=>refs[0].m.morphTargetInfluences[refs[0].idx]||0, set:v=>{ for (const r of refs) r.m.morphTargetInfluences[r.idx] = v; }};
+      exprs.push(item); exprMap.set(name.toLowerCase(), item);
+    }
+  }
+  return {exprs, exprMap};
+}
+function getExprSnap(){ const o = {}; if (!M) return o; for (const e of M.exprs){ const v = e.get(); if (v > 1e-4) o[e.name] = +v.toFixed(4); } return o; }
+function applyExprSnap(o){ if (!M) return; for (const e of M.exprs) e.set(o && o[e.name] ? o[e.name] : 0); }
+function hasEyes(){ return !!(M && (M.roles.L.eye || M.roles.R.eye)); }
+function eyeTargets(){ return eyeSide === 'B' ? ['L','R'] : [eyeSide]; }
+function applyEye(){
+  if (!M) return;
+  for (const sd of ['L','R']){
+    const b = M.roles[sd].eye; if (!b) continue;
+    const c = M.info.get(b), st = eyeState[sd];
+    const axY = V(0,1,0).applyQuaternion(c.RwI), axX = V(1,0,0).applyQuaternion(c.RwI);
+    b.quaternion.copy(c.restQ).multiply(Q().setFromAxisAngle(axY, st.yaw*DEG)).multiply(Q().setFromAxisAngle(axX, -st.pitch*DEG));
+  }
+}
+function syncEyeUI(){
+  const y = eyeSide === 'B' ? (eyeState.L.yaw + eyeState.R.yaw) / 2 : eyeState[eyeSide].yaw;
+  const p = eyeSide === 'B' ? (eyeState.L.pitch + eyeState.R.pitch) / 2 : eyeState[eyeSide].pitch;
+  $('#eyeY').value = y; $('#eyeYn').value = Math.round(y * 10) / 10;
+  $('#eyeP').value = p; $('#eyePn').value = Math.round(p * 10) / 10;
+}
+function setEye(yaw, pitch, record=true, sides=eyeTargets()){
+  if (!hasEyes()) return;
+  if (record){ pushUndo(); $('#eyeFollow').checked = false; }
+  const cy = THREE.MathUtils.clamp(yaw, -25, 25), cp = THREE.MathUtils.clamp(pitch, -20, 20);
+  for (const sd of sides){ eyeState[sd].yaw = cy; eyeState[sd].pitch = cp; }
+  applyEye(); syncEyeUI(); if (record) afterChange(null);
+}
+function calcEyeToCam(sd){
+  const b = M.roles[sd].eye; if (!b) return null;
+  const c = M.info.get(b);
+  const ep = b.getWorldPosition(V());
+  const dirW = camera.position.clone().sub(ep);
+  if (dirW.lengthSq() < 1e-8) return {yaw:0, pitch:0};
+  dirW.normalize();
+  const pq = b.parent ? b.parent.getWorldQuaternion(Q()) : Q();
+  const neutralW = pq.multiply(c.restQ).multiply(c.RwI);
+  const dirL = dirW.applyQuaternion(neutralW.invert());
+  if (dirL.z < 0.05){
+    const yaw = Math.sign(dirL.x || 1) * 20;
+    const pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(dirL.y, -1, 1)) / DEG, -16, 16);
+    return {yaw, pitch};
+  }
+  return {
+    yaw: THREE.MathUtils.clamp(Math.atan2(dirL.x, dirL.z) / DEG, -22, 22),
+    pitch: THREE.MathUtils.clamp(Math.atan2(dirL.y, Math.hypot(dirL.x, dirL.z)) / DEG, -18, 18)
+  };
+}
+function lookAtCam(record=true){
+  if (!hasEyes()) return;
+  if (record) pushUndo();
+  M.container.updateMatrixWorld(true);
+  for (const sd of eyeTargets()){
+    const res = calcEyeToCam(sd);
+    if (res){ eyeState[sd].yaw = res.yaw; eyeState[sd].pitch = res.pitch; }
+  }
+  applyEye(); syncEyeUI();
+  if (record){ afterChange(null); toast('已看向镜头'); }
+}
+function exprLabel(n){ const cn = MORPH_CN[n] || MORPH_CN[n.toLowerCase()]; return cn ? cn + ' · ' + n : n; }
+function buildFacePanel(){
+  const okEye = hasEyes();
+  $('#eyeCtrl').hidden = !okEye; $('#eyeEmpty').hidden = okEye;
+  syncEyeUI();
+  renderExprList();
+}
+function renderExprList(){
+  const list = $('#exprList'); list.innerHTML = '';
+  if (!M || !M.exprs.length){ list.innerHTML = '<p class="empty">当前模型没有可调表情（Morph）。</p>'; return; }
+  const q = $('#exprFilter').value.trim().toLowerCase();
+  let shown = 0;
+  for (const e of M.exprs){
+    const lbl = exprLabel(e.name);
+    if (q && !lbl.toLowerCase().includes(q) && !e.name.toLowerCase().includes(q)) continue;
+    shown++;
+    const row = document.createElement('div'); row.className = 'sl';
+    const lab = document.createElement('label'); lab.textContent = lbl; lab.title = lbl;
+    const rng = document.createElement('input'); rng.type = 'range'; rng.min = 0; rng.max = 1; rng.step = 0.01; rng.value = e.get(); rng.dataset.expr = e.name;
+    const num = document.createElement('input'); num.type = 'number'; num.min = 0; num.max = 100; num.step = 1; num.value = Math.round(e.get()*100); num.dataset.exprn = e.name;
+    rng.oninput = ()=>{ if (!slEditing){ pushUndo(); slEditing = true; } const v = +rng.value; e.set(v); num.value = Math.round(v*100); };
+    rng.onchange = ()=>{ slEditing = false; };
+    num.onchange = ()=>{ pushUndo(); const v = THREE.MathUtils.clamp((+num.value||0)/100, 0, 1); e.set(v); rng.value = v; num.value = Math.round(v*100); };
+    row.append(lab, rng, num); list.appendChild(row);
+  }
+  if (!shown) list.innerHTML = '<p class="empty">没有匹配的表情。</p>';
+}
+function syncExprUI(){
+  if (!M) return;
+  document.querySelectorAll('#exprList [data-expr]').forEach(r=>{ const e = M.exprMap.get(r.dataset.expr.toLowerCase()); if (e) r.value = e.get(); });
+  document.querySelectorAll('#exprList [data-exprn]').forEach(n=>{ const e = M.exprMap.get(n.dataset.exprn.toLowerCase()); if (e) n.value = Math.round(e.get()*100); });
+}
+function applyFacePreset(name){
+  if (!M || !M.exprs.length) return toast('当前模型没有可调表情');
+  pushUndo();
+  for (const e of M.exprs) e.set(0);
+  const defs = FACE_P[name] || [];
+  let hit = 0;
+  for (const [cands, w] of defs){
+    const found = cands.map(c=>M.exprMap.get(c.toLowerCase())).find(Boolean);
+    if (found){ found.set(w); hit++; }
+  }
+  syncExprUI(); toast(name === '默认' ? '已重置表情' : (hit ? name : '该模型没有匹配此预设的表情'));
+}
+$('#facePresets').innerHTML = Object.keys(FACE_P).map(k=>`<button data-fp="${k}">${k}</button>`).join('');
+document.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>applyFacePreset(b.dataset.fp));
+$('#exprFilter').oninput = ()=>renderExprList();
+$('#bExprReset').onclick = ()=>applyFacePreset('默认');
+document.querySelectorAll('#eyeSeg button').forEach(b=>b.onclick=()=>{ eyeSide=b.dataset.e; document.querySelectorAll('#eyeSeg button').forEach(x=>x.classList.toggle('on',x===b)); syncEyeUI(); });
+$('#bEyeCenter').onclick = ()=>setEye(0, 0);
+$('#bEyeL').onclick = ()=>setEye(-16, 0);
+$('#bEyeR').onclick = ()=>setEye(16, 0);
+$('#bEyeCam').onclick = ()=>lookAtCam(true);
+$('#eyeFollow').onchange = ()=>{ if ($('#eyeFollow').checked && hasEyes()) lookAtCam(false); };
+$('#eyeY').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } $('#eyeFollow').checked = false; const v=+e.target.value; for (const sd of eyeTargets()) eyeState[sd].yaw=v; applyEye(); $('#eyeYn').value=Math.round(v*10)/10; afterChange(null); };
+$('#eyeY').onchange = ()=>{ slEditing=false; };
+$('#eyeYn').onchange = e=>{ const p = eyeSide==='B' ? (eyeState.L.pitch+eyeState.R.pitch)/2 : eyeState[eyeSide].pitch; setEye(+e.target.value||0, p); };
+$('#eyeP').oninput = e=>{ if(!hasEyes()) return; if(!slEditing){ pushUndo(); slEditing=true; } $('#eyeFollow').checked = false; const v=+e.target.value; for (const sd of eyeTargets()) eyeState[sd].pitch=v; applyEye(); $('#eyePn').value=Math.round(v*10)/10; afterChange(null); };
+$('#eyeP').onchange = ()=>{ slEditing=false; };
+$('#eyePn').onchange = e=>{ const y = eyeSide==='B' ? (eyeState.L.yaw+eyeState.R.yaw)/2 : eyeState[eyeSide].yaw; setEye(y, +e.target.value||0); };
+
 // ---------- mirror ----------
 function sideKey(n){ return n.replace(/左|右/g,'#').replace(/Left|Right/g,'#').replace(/left|right/g,'#').replace(/(^|[_.\s-])[LRlr](?=$|[_.\s-])/g,'$1#'); }
 function counterparts(){ const map = new Map(), byKey = {}; for (const b of M.bones){ const c=M.info.get(b); if(!c.side) continue; const k=sideKey(b.name); (byKey[k] ||= {})[c.side] = b; }
@@ -895,9 +1422,9 @@ function mirror(mode){
     if (mode==='flip'){ const src = o || b; setDm(b, mirQ(D.get(src))); if (canMove(b) || b===M.center){ const d=P.get(src); b.position.copy(c.restP).add(V(-d.x,d.y,d.z)); } }
     else { const to = mode==='L2R'?'R':'L'; if (c.side===to && o) setDm(b, mirQ(D.get(o))); }
   }
-  if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; }
-  else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; }
-  syncTipUI(); syncHandUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); refreshSel();
+  if (mode==='flip'){ [tip.L, tip.R] = [tip.R, tip.L]; [handState.L, handState.R] = [handState.R, handState.L]; const nl={yaw:-eyeState.R.yaw, pitch:eyeState.R.pitch}, nr={yaw:-eyeState.L.yaw, pitch:eyeState.L.pitch}; eyeState.L=nl; eyeState.R=nr; }
+  else { const to = mode==='L2R'?'R':'L', fr = to==='R'?'L':'R'; tip[to]=tip[fr]; handState[to]={c:[...handState[fr].c], s:handState[fr].s}; eyeState[to]={yaw:-eyeState[fr].yaw, pitch:eyeState[fr].pitch}; }
+  syncTipUI(); syncHandUI(); syncEyeUI(); resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(12); refreshSel();
 }
 
 // ---------- camera ----------
@@ -915,7 +1442,7 @@ function setView(name, anim=true){
 function moveCam(pos, t, anim=true){ if (!anim){ camera.position.copy(pos); controls.target.copy(t); controls.update(); return; } tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos, t1:t, s:performance.now()}; }
 function focusSel(){ if (!sel) return toast('先选择一个关节'); const p = sel.getWorldPosition(V()); const c=M.info.get(sel);
   if (c.role==='hand' && M.hands[c.side]){ const fs = Object.values(M.hands[c.side].fingers).flat(); if (fs.length){ const a=V(); fs.forEach(b=>a.add(b.getWorldPosition(V()))); a.divideScalar(fs.length); p.lerp(a, 0.8); } }
-  const dist = (c.finger||c.role==='hand') ? 0.5 : (c.role==='foot'||c.role==='toe'||c.role==='head') ? 0.6 : 1.2;
+  const dist = (c.finger||c.role==='hand'||c.role==='eye') ? 0.45 : (c.role==='foot'||c.role==='toe'||c.role==='head') ? 0.6 : 1.2;
   let d = camera.position.clone().sub(controls.target).normalize(); if (c.finger||c.role==='hand') d = V(c.side==='L'?0.5:-0.5, 0.45, 1).normalize(); moveCam(p.clone().addScaledVector(d, dist*Math.tan(13.5*DEG)/Math.tan(camera.fov*DEG/2)), p); }
 function setFocal(f){
   f = THREE.MathUtils.clamp(f,10,200); const old = camera.fov, nf = fovFromFocal(f);
@@ -937,26 +1464,26 @@ function fishTheta(r, tm){ return fish.type===0 ? r*tm : fish.type===1 ? 2*Math.
 function fishRadius(w, h){ return fish.frame==='circle' ? Math.min(w,h)/2 : Math.hypot(w,h)/2; }
 let cubeRT = null, cubeCam = null, cubeSize = 0;
 const fishMat = new THREE.ShaderMaterial({
-  uniforms:{ map:{value:null}, rot:{value:new THREE.Matrix3()}, res:{value:new THREE.Vector2(1,1)}, R:{value:1}, tm:{value:Math.PI/2}, type:{value:0}, bg:{value:new THREE.Color()} },
+  uniforms:{ map:{value:null}, rot:{value:new THREE.Matrix3()}, res:{value:new THREE.Vector2(1,1)}, R:{value:1}, tm:{value:Math.PI/2}, type:{value:0}, bg:{value:new THREE.Color()}, bgA:{value:1} },
   vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader:`uniform samplerCube map; uniform mat3 rot; uniform vec2 res; uniform float R; uniform float tm; uniform int type; uniform vec3 bg; varying vec2 vUv;
+  fragmentShader:`uniform samplerCube map; uniform mat3 rot; uniform vec2 res; uniform float R; uniform float tm; uniform int type; uniform vec3 bg; uniform float bgA; varying vec2 vUv;
     void main(){
       vec2 p = (vUv - 0.5) * res; float r = length(p) / R;
-      if (r > 1.0) { gl_FragColor = vec4(bg * 0.78, 1.0); }
+      if (r > 1.0) { gl_FragColor = vec4(bg * 0.78 * bgA, bgA); }
       else {
         float th = type == 0 ? r * tm : type == 1 ? 2.0 * atan(r * tan(tm * 0.5)) : 2.0 * asin(min(1.0, r * sin(tm * 0.5)));
         float ph = atan(p.y, p.x);
         vec3 d = vec3(sin(th) * cos(ph), sin(th) * sin(ph), -cos(th));
         gl_FragColor = textureCube(map, normalize(rot * d));
-        float edge = smoothstep(1.0, 0.994, r); gl_FragColor.rgb = mix(bg * 0.78, gl_FragColor.rgb, edge);
+        float edge = smoothstep(1.0, 0.994, r); gl_FragColor = mix(vec4(bg * 0.78 * bgA, bgA), gl_FragColor, edge);
       }
       #include <colorspace_fragment>
     }`, depthTest:false, depthWrite:false });
 const fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 { const q = new THREE.Mesh(new THREE.PlaneGeometry(2,2), fishMat); q.frustumCulled = false; fsScene.add(q); }
 function ensureCube(){
-  const w = view.clientWidth, h = view.clientHeight, dpr = renderer.getPixelRatio();
-  const want = THREE.MathUtils.clamp(Math.ceil(fishRadius(w,h)*dpr*(Math.PI/2)/(fish.fov*DEG/2)/128)*128, 512, 2048);
+  const b = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const want = THREE.MathUtils.clamp(Math.ceil(fishRadius(b.x,b.y)*(Math.PI/2)/(fish.fov*DEG/2)/128)*128, 512, Math.min(2048, renderer.capabilities.maxCubemapSize));
   if (cubeRT && want === cubeSize) return;
   if (cubeRT) cubeRT.dispose();
   cubeSize = want; cubeRT = new THREE.WebGLCubeRenderTarget(want, {type:THREE.HalfFloatType});
@@ -969,9 +1496,9 @@ function renderFrame(){
   const tv = tc.visible; tc.visible = false;
   cubeCam.update(renderer, scene);
   tc.visible = tv;
-  const w = view.clientWidth, h = view.clientHeight; const u = fishMat.uniforms;
+  const b = renderer.getDrawingBufferSize(new THREE.Vector2()), w = b.x, h = b.y; const u = fishMat.uniforms;
   u.map.value = cubeRT.texture; u.rot.value.setFromMatrix4(camera.matrixWorld); u.res.value.set(w,h); u.R.value = fishRadius(w,h);
-  u.tm.value = fish.fov*DEG/2; u.type.value = fish.type; u.bg.value.copy(scene.background);
+  u.tm.value = fish.fov*DEG/2; u.type.value = fish.type; if (scene.background){ u.bg.value.copy(scene.background); u.bgA.value = 1; } else u.bgA.value = 0;
   renderer.render(fsScene, fsCam);
 }
 function setProj(m){
@@ -996,37 +1523,186 @@ function updStatus(){
   $('#status').textContent = t + (roll ? ` · 倾斜 ${roll}°` : '');
 }
 
+// ---------- render modes & filters ----------
+let renderMode = 'orig';
+function makeStepTex(vals){
+  const d = new Uint8Array(vals.length * 4);
+  vals.forEach((v, i)=>{ d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255; });
+  const t = new THREE.DataTexture(d, vals.length, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+const CEL_GRAD = makeStepTex([105, 185, 255]);
+const LINE_GRAD = makeStepTex([224, 255]);
+function restoreOrigMaterials(model){
+  if (!model) return;
+  model.container.traverse(o=>{
+    if (o.isMesh && o.userData._origMat){ o.material = o.userData._origMat; delete o.userData._origMat; }
+  });
+  if (model.modeMats){ for (const m of model.modeMats) m.dispose && m.dispose(); model.modeMats.length = 0; }
+}
+function makeModeMat(orig, mode){
+  const side = orig && orig.side !== undefined ? orig.side : THREE.FrontSide;
+  const hasAlphaMap = !!(orig && orig.map && (orig.transparent || orig.alphaTest > 0));
+  if (mode === 'cel'){
+    const col = orig && orig.color ? orig.color.clone() : new THREE.Color(0xffffff);
+    const m = new THREE.MeshToonMaterial({
+      color: col, map: (orig && orig.map) || null, alphaMap: (orig && orig.alphaMap) || null,
+      transparent: !!(orig && orig.transparent), opacity: orig && orig.opacity !== undefined ? orig.opacity : 1,
+      alphaTest: (orig && orig.alphaTest) || 0, vertexColors: !!(orig && orig.vertexColors),
+      side, gradientMap: CEL_GRAD
+    });
+    return m;
+  }
+  if (mode === 'clay'){
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xe8e4de, roughness: 0.82, metalness: 0.0, side,
+      map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0
+    });
+    if (hasAlphaMap){
+      m.customProgramCacheKey = ()=>'clay-alpha';
+      m.onBeforeCompile = sh=>{ sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.91, 0.89, 0.87);'); };
+    }
+    return m;
+  }
+  if (mode === 'line'){
+    const m = new THREE.MeshToonMaterial({
+      color: 0xfbfaf7, gradientMap: LINE_GRAD, side,
+      map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0
+    });
+    m.customProgramCacheKey = ()=>'line-ink-' + (hasAlphaMap ? 'a' : 'o');
+    m.onBeforeCompile = sh=>{
+      if (hasAlphaMap) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.985, 0.98, 0.97);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+        vec3 _nv = normalize(normal);
+        vec3 _vv = normalize(vViewPosition);
+        float _ndv = abs(dot(_nv, _vv));
+        float _fw = max(fwidth(_ndv), 0.02);
+        float _ink = smoothstep(0.24 - _fw, 0.24 + _fw * 1.4, _ndv);
+        gl_FragColor.rgb = mix(vec3(0.10, 0.11, 0.13), gl_FragColor.rgb, _ink);
+        #include <dithering_fragment>
+      `);
+    };
+    return m;
+  }
+  if (mode === 'normal') return new THREE.MeshNormalMaterial({side});
+  if (mode === 'wire') return new THREE.MeshStandardMaterial({color: 0x3b444b, roughness: 0.9, wireframe: true, side: THREE.DoubleSide});
+  return orig;
+}
+function applyRenderMode(mode){
+  renderMode = mode;
+  document.querySelectorAll('#renderModes button').forEach(b=>b.classList.toggle('on', b.dataset.rm === mode));
+  if (!M) return;
+  restoreOrigMaterials(M);
+  if (mode === 'orig'){ if (M.kind === 'doll') applyDollColor(); return; }
+  const created = [];
+  M.container.traverse(o=>{
+    if (!o.isMesh || o === ground) return;
+    o.userData._origMat = o.material;
+    if (Array.isArray(o.material)){
+      const arr = o.material.map(mt=>{ const nm = makeModeMat(mt, mode); created.push(nm); return nm; });
+      o.material = arr;
+    } else {
+      const nm = makeModeMat(o.material, mode); created.push(nm); o.material = nm;
+    }
+  });
+  M.modeMats = created;
+}
+document.querySelectorAll('#renderModes button').forEach(b=>b.onclick=()=>applyRenderMode(b.dataset.rm));
+
+const FILTER_P = {
+  '无':{br:100,ct:100,sat:100,hue:0,sep:0,vig:0},
+  '黑白素描':{br:102,ct:118,sat:0,hue:0,sep:0,vig:12},
+  '日系暖光':{br:105,ct:104,sat:114,hue:-6,sep:18,vig:10},
+  '清冷蓝调':{br:98,ct:108,sat:92,hue:12,sep:0,vig:18},
+  '复古胶片':{br:102,ct:92,sat:82,hue:-8,sep:32,vig:32},
+  '高对比':{br:104,ct:138,sat:110,hue:0,sep:0,vig:15},
+  '电影暗角':{br:96,ct:116,sat:90,hue:6,sep:8,vig:45},
+  '柔光梦幻':{br:112,ct:88,sat:108,hue:0,sep:8,vig:15}
+};
+const flt = {preset:'无', br:100, ct:100, sat:100, hue:0, sep:0, vig:0};
+function buildFilterCSS(){
+  const parts = [];
+  if (flt.br !== 100) parts.push(`brightness(${flt.br}%)`);
+  if (flt.ct !== 100) parts.push(`contrast(${flt.ct}%)`);
+  if (flt.sat !== 100) parts.push(`saturate(${flt.sat}%)`);
+  if (flt.hue !== 0) parts.push(`hue-rotate(${flt.hue}deg)`);
+  if (flt.sep > 0) parts.push(`sepia(${flt.sep}%)`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+function applyFilter(){
+  flt.br = +$('#fltBr').value; flt.ct = +$('#fltCt').value; flt.sat = +$('#fltSat').value;
+  flt.hue = +$('#fltHue').value; flt.vig = +$('#fltVig').value;
+  renderer.domElement.style.filter = buildFilterCSS();
+}
+function setFilterPreset(name){
+  const p = FILTER_P[name] || FILTER_P['无'];
+  flt.preset = name; flt.sep = p.sep || 0;
+  $('#fltBr').value = $('#fltBrn').value = p.br;
+  $('#fltCt').value = $('#fltCtn').value = p.ct;
+  $('#fltSat').value = $('#fltSatn').value = p.sat;
+  $('#fltHue').value = $('#fltHuen').value = p.hue;
+  $('#fltVig').value = $('#fltVign').value = p.vig;
+  document.querySelectorAll('#filterPresets button').forEach(b=>b.classList.toggle('on', b.dataset.fp2 === name));
+  applyFilter();
+}
+$('#filterPresets').innerHTML = Object.keys(FILTER_P).map(k=>`<button data-fp2="${k}"${k==='无'?' class="on"':''}>${k}</button>`).join('');
+document.querySelectorAll('[data-fp2]').forEach(b=>b.onclick=()=>setFilterPreset(b.dataset.fp2));
+
 // ---------- overlay ----------
-function drawOverlay(){
-  const w = ov.clientWidth, h = ov.clientHeight, dpr = Math.min(devicePixelRatio,2);
-  if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
-  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
-  if ($('#ovThirds').checked){ octx.strokeStyle='rgba(20,24,26,.28)'; octx.lineWidth=1; octx.beginPath(); for (const k of [1/3,2/3]){ octx.moveTo(w*k,0); octx.lineTo(w*k,h); octx.moveTo(0,h*k); octx.lineTo(w,h*k);} octx.stroke(); }
+function drawVignette(ctx, w, h, amt){
+  if (!amt || amt <= 0) return;
+  const r0 = Math.min(w, h) * 0.34, r1 = Math.hypot(w, h) * 0.56;
+  const g = ctx.createRadialGradient(w/2, h/2, r0, w/2, h/2, r1);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(10,14,18,${(amt / 100 * 0.72).toFixed(3)})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+function drawGuides(ctx, w, h, scale=1){
+  if ($('#ovThirds').checked){ ctx.strokeStyle='rgba(20,24,26,.28)'; ctx.lineWidth=1*scale; ctx.beginPath(); for (const k of [1/3,2/3]){ ctx.moveTo(w*k,0); ctx.lineTo(w*k,h); ctx.moveTo(0,h*k); ctx.lineTo(w,h*k);} ctx.stroke(); }
   if ($('#ovHorizon').checked && fish.on){
-    octx.strokeStyle='rgba(18,163,154,.9)'; octx.lineWidth=1.5; octx.setLineDash([8,6]); octx.beginPath(); let pen=false, first=null;
+    ctx.strokeStyle='rgba(18,163,154,.9)'; ctx.lineWidth=1.5*scale; ctx.setLineDash([8*scale,6*scale]); ctx.beginPath(); let pen=false, first=null;
     for (let a=0; a<=360; a+=1.5){ const p = camera.position.clone().add(V(Math.cos(a*DEG)*1000, 0, Math.sin(a*DEG)*1000)); const sp = toScreen(p, w, h);
-      if (!sp){ pen=false; continue; } if (!first || sp[0]<first[0]) first=sp; pen ? octx.lineTo(sp[0],sp[1]) : octx.moveTo(sp[0],sp[1]); pen=true; }
-    octx.stroke(); octx.setLineDash([]);
-    if (first){ octx.fillStyle='rgba(11,111,105,.95)'; octx.font='12px "Noto Sans SC",sans-serif'; octx.fillText('视平线', first[0]+4, first[1]-6); }
+      if (!sp){ pen=false; continue; } if (!first || sp[0]<first[0]) first=sp; pen ? ctx.lineTo(sp[0],sp[1]) : ctx.moveTo(sp[0],sp[1]); pen=true; }
+    ctx.stroke(); ctx.setLineDash([]);
+    if (first){ ctx.fillStyle='rgba(11,111,105,.95)'; ctx.font=`${Math.round(12*scale)}px "Noto Sans SC",sans-serif`; ctx.fillText('视平线', first[0]+4*scale, first[1]-6*scale); }
   }
   else if ($('#ovHorizon').checked){
     const fw = camera.getWorldDirection(V()); fw.y = 0; if (fw.lengthSq() < 1e-6) return; fw.normalize(); const rt = V(-fw.z,0,fw.x);
     const pts = [-0.5,0.5].map(s=>{ const p = camera.position.clone().addScaledVector(fw,1000).addScaledVector(rt,s*1000*0.3); p.project(camera); return [(p.x+1)/2*w, (1-p.y)/2*h, p.z]; });
     if (pts.some(p=>p[2]>1)) return;
     const [a,b] = pts; const dx=b[0]-a[0], dy=b[1]-a[1]; const L = Math.hypot(dx,dy)||1; const ux=dx/L, uy=dy/L, E=Math.hypot(w,h)*2;
-    octx.strokeStyle='rgba(18,163,154,.9)'; octx.lineWidth=1.5; octx.setLineDash([8,6]); octx.beginPath(); octx.moveTo(a[0]-ux*E, a[1]-uy*E); octx.lineTo(a[0]+ux*E, a[1]+uy*E); octx.stroke(); octx.setLineDash([]);
-    const t = (8 - a[0])/(ux||1e-6); const ly = a[1]+uy*t; if (ly>14 && ly<h-4){ octx.fillStyle='rgba(11,111,105,.95)'; octx.font='12px "Noto Sans SC",sans-serif'; octx.fillText('视平线', 8, ly-5); }
+    ctx.strokeStyle='rgba(18,163,154,.9)'; ctx.lineWidth=1.5*scale; ctx.setLineDash([8*scale,6*scale]); ctx.beginPath(); ctx.moveTo(a[0]-ux*E, a[1]-uy*E); ctx.lineTo(a[0]+ux*E, a[1]+uy*E); ctx.stroke(); ctx.setLineDash([]);
+    const t = (8*scale - a[0])/(ux||1e-6); const ly = a[1]+uy*t; if (ly>14*scale && ly<h-4*scale){ ctx.fillStyle='rgba(11,111,105,.95)'; ctx.font=`${Math.round(12*scale)}px "Noto Sans SC",sans-serif`; ctx.fillText('视平线', 8*scale, ly-5*scale); }
   }
+}
+function drawOverlay(){
+  const w = ov.clientWidth, h = ov.clientHeight, dpr = Math.min(devicePixelRatio,2);
+  if (ov.width !== Math.round(w*dpr) || ov.height !== Math.round(h*dpr)){ ov.width=Math.round(w*dpr); ov.height=Math.round(h*dpr); }
+  octx.setTransform(dpr,0,0,dpr,0,0); octx.clearRect(0,0,w,h);
+  drawVignette(octx, w, h, flt.vig);
+  drawGuides(octx, w, h, 1);
 }
 
 // ---------- render loop ----------
 function resize(){ const w=view.clientWidth, h=view.clientHeight; if (!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(view);
+let lastT = performance.now();
 function loop(){
   requestAnimationFrame(loop);
-  if (tween){ const k = Math.min(1,(performance.now()-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
+  const now = performance.now(), dt = Math.min((now - lastT) / 1000, 1/30); lastT = now;
+  if (tween){ const k = Math.min(1,(now-tween.s)/450), e = k<.5?2*k*k:1-(-2*k+2)**2/2; camera.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.t0,tween.t1,e); if (k>=1) tween=null; }
   controls.update(); if (roll) camera.rotateZ(roll*DEG);
-  if (M){ applyGrants(); if (M.vrm && M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); M.container.updateMatrixWorld(true); updateMarkers(); }
+  if (M){
+    applyGrants();
+    if ($('#eyeFollow').checked && hasEyes()) lookAtCam(false);
+    if (physEnabled){
+      if (M.physics){ stepMMDPhysics(M, dt); stepGrants(); }
+      if (M.vrm && M.vrm.springBoneManager) M.vrm.springBoneManager.update(dt);
+    }
+    if (M.vrm){ if (M.vrm.nodeConstraintManager) M.vrm.nodeConstraintManager.update(); if (M.vrm.expressionManager) M.vrm.expressionManager.update(); }
+    M.container.updateMatrixWorld(true); updateMarkers();
+  }
   renderFrame(); drawOverlay();
 }
 
@@ -1034,6 +1710,7 @@ function loop(){
 // 模型文件位置。GitHub 版用原始文件；Claude 网页版因为托管限制用 base64 文本（.b64.txt）。
 const ASSETS = { miku:'models/miku/miku_v2.pmd', girl:'models/vrm/vrm-sample-girl.vrm', seed:'models/vrm/seed-san.vrm' };
 const manager = new THREE.LoadingManager();
+manager.addHandler(/\.tga$/i, new TGALoader(manager));
 const mmdLoader = new MMDLoader(manager);
 function showLoad(t){ const l=$('#load'); l.textContent=t; l.classList.add('show'); }
 function loadDoll(){ const m = buildDoll(); setupModel(m, [m], 'doll'); }
@@ -1045,7 +1722,16 @@ function loadMiku(){
     setupMMD(mesh); toast('初音未来（MMD 附带的 v2 模型，作者 Animasa）');
   }).catch(err=>{ console.error(err); $('#load').classList.remove('show'); toast('模型加载失败'); setSeg('doll'); loadDoll(); });
 }
-function setupMMD(mesh, blobs){ mesh.castShadow = true; setupModel(mesh, [mesh], 'mmd', {strict:true, blobs}); }
+function setupMMD(mesh, blobs){
+  mesh.castShadow = true;
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const m of mats){
+    if (!m) continue;
+    if (m.color) m.color.multiplyScalar(m.map ? 0.42 : 0.6);
+    if (m.emissive) m.emissive.multiplyScalar(m.map ? 0.18 : 0.35);
+  }
+  setupModel(mesh, [mesh], 'mmd', {strict:true, blobs});
+}
 let curModel = 'doll';
 function setSeg(m){ curModel = m; $('#modelSel').value = m; }
 const BUILTIN = {
@@ -1053,7 +1739,8 @@ const BUILTIN = {
   seed:{url:ASSETS.seed, name:'Seed-san', credit:'Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）'}
 };
 $('#modelSel').onchange = ()=>{ const m = $('#modelSel').value;
-  if (m==='local'){ $('#modelSel').value = curModel; $('#mLocal').classList.add('show'); return; }
+  if (m==='local'){ $('#modelSel').value = curModel; renderSavedModels(); $('#mLocal').classList.add('show'); return; }
+  if (m.startsWith('saved:')){ loadSavedModel(m.slice(6)); return; }
   curModel = m; m==='doll' ? loadDoll() : m==='miku' ? loadMiku() : loadBuiltin(m); };
 function b64ToBuf(t){ const bin = atob(t.trim()); const u8 = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8.buffer; }
 async function fetchBuf(url, label){
@@ -1083,33 +1770,286 @@ function parseGLTF(buf, dir, blobs, done){
     err=>{ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); });
   try { window.createImageBitmap = saved; } catch {}
 }
+
+// ---------- zip extraction (UTF-8 / Shift-JIS) ----------
+function decodeZipName(bytes, utf8){
+  if (utf8) return new TextDecoder('utf-8').decode(bytes);
+  try { return new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
+  catch {
+    try { return new TextDecoder('shift_jis').decode(bytes); }
+    catch { return new TextDecoder('utf-8').decode(bytes); }
+  }
+}
+async function inflateRaw(bytes){
+  if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持内置 ZIP 解压，请先解压后选择文件夹');
+  const ds = new DecompressionStream('deflate-raw');
+  const ab = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(ab);
+}
+async function extractZip(file){
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--){
+    if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('无效的 ZIP 文件：' + file.name);
+  const count = dv.getUint16(eocd + 10, true);
+  let pos = dv.getUint32(eocd + 16, true);
+  const items = [];
+  for (let i = 0; i < count; i++){
+    if (dv.getUint32(pos, true) !== 0x02014b50) break;
+    const flags = dv.getUint16(pos + 8, true);
+    const method = dv.getUint16(pos + 10, true);
+    const compSize = dv.getUint32(pos + 20, true);
+    const nameLen = dv.getUint16(pos + 28, true);
+    const extraLen = dv.getUint16(pos + 30, true);
+    const commentLen = dv.getUint16(pos + 32, true);
+    const localOff = dv.getUint32(pos + 42, true);
+    const rawPath = decodeZipName(u8.subarray(pos + 46, pos + 46 + nameLen), !!(flags & 0x800)).replace(/\\/g, '/').replace(/^\/+/, '');
+    pos += 46 + nameLen + extraLen + commentLen;
+    if (!rawPath || rawPath.endsWith('/') || /(^|\/)__macosx\//i.test(rawPath) || /\.ds_store$/i.test(rawPath)) continue;
+    if (dv.getUint32(localOff, true) !== 0x04034b50) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const comp = u8.subarray(dataStart, dataStart + compSize);
+    let data;
+    if (method === 0) data = comp.slice();
+    else if (method === 8) data = await inflateRaw(comp);
+    else throw new Error('暂不支持该 ZIP 压缩方式（method ' + method + '），请先解压后选择文件夹');
+    items.push({path: rawPath, blob: new Blob([data])});
+  }
+  const tops = new Set(items.map(it=>it.path.includes('/') ? it.path.split('/')[0] : ''));
+  const top = tops.size === 1 ? [...tops][0] : '';
+  const packName = top || file.name.replace(/\.zip$/i, '');
+  return {packName, items};
+}
+
+// ---------- IndexedDB local model library ----------
+const MODEL_EXTS = ['pmx','pmd','vrm','glb','gltf'];
+const sessionPacks = new Map();
+const sessionModels = new Map();
+let savedModels = [];
+let dbPromise = null;
+function openModelDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((res, rej)=>{
+    if (!window.indexedDB) return rej(new Error('IndexedDB unavailable'));
+    const req = indexedDB.open('posedoll-models', 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if (!db.objectStoreNames.contains('packs')) db.createObjectStore('packs', {keyPath:'id'});
+      if (!db.objectStoreNames.contains('models')) db.createObjectStore('models', {keyPath:'id'});
+    };
+    req.onsuccess = ()=>res(req.result);
+    req.onerror = ()=>rej(req.error);
+  });
+  return dbPromise;
+}
+function idbReq(req){ return new Promise((res, rej)=>{ req.onsuccess = ()=>res(req.result); req.onerror = ()=>rej(req.error); }); }
+async function dbListModels(){
+  try {
+    const db = await openModelDB();
+    const list = await idbReq(db.transaction('models', 'readonly').objectStore('models').getAll());
+    return list.sort((a,b)=>(a.addedAt||0)-(b.addedAt||0));
+  } catch { return []; }
+}
+async function dbGetPack(packId){
+  if (sessionPacks.has(packId)) return sessionPacks.get(packId);
+  const db = await openModelDB();
+  return idbReq(db.transaction('packs', 'readonly').objectStore('packs').get(packId));
+}
+async function dbSavePack(pack, models){
+  const db = await openModelDB();
+  const tx = db.transaction(['packs','models'], 'readwrite');
+  const pStore = tx.objectStore('packs'), mStore = tx.objectStore('models');
+  const existing = await idbReq(mStore.getAll());
+  const names = new Set(models.map(m=>m.name + '\0' + m.mainPath));
+  const touchedPacks = new Set();
+  for (const em of existing){
+    if (names.has(em.name + '\0' + em.mainPath)){ mStore.delete(em.id); touchedPacks.add(em.packId); }
+  }
+  const remain = existing.filter(em=>!names.has(em.name + '\0' + em.mainPath));
+  for (const pid of touchedPacks){
+    if (!remain.some(em=>em.packId === pid)) pStore.delete(pid);
+  }
+  pStore.put(pack);
+  for (const m of models) mStore.put(m);
+  await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error); });
+}
+async function dbDeleteModel(id){
+  if (sessionModels.has(id)){
+    const m = sessionModels.get(id); sessionModels.delete(id);
+    if (![...sessionModels.values()].some(x=>x.packId === m.packId)) sessionPacks.delete(m.packId);
+    return;
+  }
+  const db = await openModelDB();
+  const tx = db.transaction(['packs','models'], 'readwrite');
+  const pStore = tx.objectStore('packs'), mStore = tx.objectStore('models');
+  const target = await idbReq(mStore.get(id));
+  if (target){
+    mStore.delete(id);
+    const rest = (await idbReq(mStore.getAll())).filter(x=>x.id !== id);
+    if (!rest.some(x=>x.packId === target.packId)) pStore.delete(target.packId);
+  }
+  await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=>rej(tx.error); tx.onabort = ()=>rej(tx.error); });
+}
+function uid(){ return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+async function refreshSavedModels(){
+  const persisted = await dbListModels();
+  const temps = [...sessionModels.values()];
+  savedModels = [...persisted, ...temps];
+  const grp = $('#savedGroup');
+  grp.innerHTML = '';
+  grp.hidden = savedModels.length === 0;
+  for (const m of savedModels){
+    const opt = document.createElement('option');
+    opt.value = 'saved:' + m.id;
+    opt.textContent = m.name + (m.temp ? '（仅本次）' : '');
+    grp.appendChild(opt);
+  }
+  if ([...$('#modelSel').options].some(o=>o.value === curModel)) $('#modelSel').value = curModel;
+  renderSavedModels();
+}
+function renderSavedModels(){
+  const el = $('#savedList');
+  if (!savedModels.length){ el.innerHTML = '<p class="empty">还没有保存的本地模型。</p>'; return; }
+  el.innerHTML = '';
+  for (const m of savedModels){
+    const d = document.createElement('div'); d.className = 'slot';
+    const sp = document.createElement('span'); sp.textContent = m.name; sp.title = m.mainPath;
+    const sm = document.createElement('small'); sm.textContent = m.ext.toUpperCase() + (m.temp ? ' · 仅本次' : '');
+    const l = document.createElement('button'); l.textContent = '载入';
+    l.onclick = ()=>{ $('#mLocal').classList.remove('show'); loadSavedModel(m.id); };
+    const del = document.createElement('button'); del.textContent = '删除';
+    del.onclick = async ()=>{
+      await dbDeleteModel(m.id);
+      if (curModel === 'saved:' + m.id){ setSeg('doll'); loadDoll(); }
+      await refreshSavedModels();
+      toast('已删除 ' + m.name);
+    };
+    d.append(sp, sm, l, del); el.appendChild(d);
+  }
+}
+
 $('#localClose').onclick = ()=>$('#mLocal').classList.remove('show');
+$('#bPickZip').onclick = ()=>$('#fZip').click();
 $('#bPickDir').onclick = ()=>$('#fDir').click();
 $('#bPickFiles').onclick = ()=>$('#fFiles').click();
 const fromInput = inp => [...inp.files].map(f=>({file:f, path:f.webkitRelativePath||f.name}));
-$('#fDir').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
-$('#fFiles').onchange = e=>{ loadLocal(fromInput(e.target)); e.target.value=''; };
+$('#fZip').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
+$('#fDir').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
+$('#fFiles').onchange = e=>{ importLocal(fromInput(e.target)); e.target.value=''; };
 const np = p => { let s=p; try{ s=decodeURIComponent(p); }catch{} return s.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\/\.\//g,'/').toLowerCase(); };
-async function loadLocal(items){
+function findModelsInFiles(files){
+  const list = files.filter(f=>MODEL_EXTS.includes(f.path.split('.').pop().toLowerCase()));
+  return list.sort((a,b)=>{
+    const ea = MODEL_EXTS.indexOf(a.path.split('.').pop().toLowerCase());
+    const eb = MODEL_EXTS.indexOf(b.path.split('.').pop().toLowerCase());
+    if (ea !== eb) return ea - eb;
+    const na = a.path.split('/').pop().replace(/\.[^.]+$/, '');
+    const nb = b.path.split('/').pop().replace(/\.[^.]+$/, '');
+    if (na.length !== nb.length) return na.length - nb.length;
+    return na.localeCompare(nb);
+  });
+}
+async function importLocal(items){
   $('#mLocal').classList.remove('show'); if (!items.length) return;
-  const order = ['pmx','pmd','vrm','glb','gltf'];
-  const main = items.filter(it=>order.includes(it.path.split('.').pop().toLowerCase())).sort((a,b)=>order.indexOf(a.path.split('.').pop().toLowerCase())-order.indexOf(b.path.split('.').pop().toLowerCase()))[0];
-  if (!main) return toast('没找到 PMX / PMD / VRM / GLB / GLTF 文件');
-  showLoad('正在读取 '+main.file.name+'…');
-  const blobs = [], full = new Map(), base = new Map();
-  for (const it of items){ const u = URL.createObjectURL(it.file); blobs.push(u); const k=np(it.path); full.set(k,u); base.set(k.split('/').pop(), u); }
-  manager.setURLModifier(url=>{ if (/^(data|blob):/.test(url)) return url; const u=np(url); if (full.has(u)) return full.get(u); for (const [k,v] of full) if (u.endsWith('/'+k) || k.endsWith('/'+u)) return v; return base.get(u.split('/').pop()) || url; });
-  const ext = main.path.split('.').pop().toLowerCase(); const dir = main.path.includes('/') ? main.path.slice(0, main.path.lastIndexOf('/')+1) : '';
+  const save = $('#saveLocal').checked;
+  const zips = items.filter(it=>/\.zip$/i.test(it.path));
+  const nonZips = items.filter(it=>!/\.zip$/i.test(it.path));
+  const rawPacks = [];
   try {
-    const buf = await main.file.arrayBuffer();
-    if (ext==='pmx'||ext==='pmd'){
-      const parser = new MMDParser.Parser(); const data = ext==='pmd' ? parser.parsePmd(buf, true) : parser.parsePmx(buf, true);
-      const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, dir, undefined, e=>console.warn('texture', e));
-      setupMMD(mesh, blobs); setSeg('local'); toast('已加载 '+main.file.name);
-    } else {
-      parseGLTF(buf, dir, blobs, ()=>{ setSeg('local'); toast('已加载 '+main.file.name); });
+    for (const z of zips){
+      showLoad('正在解压 ' + z.file.name + '…');
+      rawPacks.push(await extractZip(z.file));
     }
-  } catch(err){ console.error(err); $('#load').classList.remove('show'); toast('读取失败：'+(err.message||err)); }
+    if (nonZips.length){
+      const firstPath = nonZips[0].path.replace(/\\/g, '/');
+      const packName = firstPath.includes('/') ? firstPath.split('/')[0] : firstPath.replace(/\.[^.]+$/, '');
+      rawPacks.push({packName, items: nonZips.map(it=>({path: it.path.replace(/\\/g, '/'), blob: it.file}))});
+    }
+    const added = [];
+    let persistedOk = save;
+    const baseTime = Date.now();
+    for (let pi = 0; pi < rawPacks.length; pi++){
+      const rp = rawPacks[pi];
+      const found = findModelsInFiles(rp.items);
+      if (!found.length) continue;
+      const packId = uid();
+      const pack = {id: packId, name: rp.packName, addedAt: baseTime + pi, files: rp.items};
+      const models = found.map((f, idx)=>{
+        const baseName = f.path.split('/').pop();
+        const ext = baseName.split('.').pop().toLowerCase();
+        return {id: uid(), packId, name: baseName.replace(/\.[^.]+$/, ''), mainPath: f.path, ext, addedAt: baseTime + pi*100 + idx};
+      });
+      if (save){
+        showLoad('正在保存到本地浏览器…');
+        try { await dbSavePack(pack, models); }
+        catch(err){ console.warn('IndexedDB save failed', err); persistedOk = false; sessionPacks.set(packId, pack); models.forEach(m=>{ m.temp = true; sessionModels.set(m.id, m); }); }
+      } else {
+        sessionPacks.set(packId, pack);
+        models.forEach(m=>{ m.temp = true; sessionModels.set(m.id, m); });
+      }
+      added.push(...models);
+    }
+    if (!added.length){ $('#load').classList.remove('show'); return toast('没找到 PMX / PMD / VRM / GLB / GLTF 文件'); }
+    await refreshSavedModels();
+    await loadSavedModel(added[0].id, added.length > 1
+      ? `已${persistedOk?'保存':'导入'} ${added.length} 个模型（可在顶部下拉列表切换），当前：${added[0].name}`
+      : `已${persistedOk?'保存并':''}加载 ${added[0].name}`);
+  } catch(err){
+    console.error(err); $('#load').classList.remove('show'); toast('导入失败：' + (err.message || err));
+  }
+}
+async function loadSavedModel(id, customToast){
+  const meta = savedModels.find(m=>m.id === id);
+  if (!meta) return toast('找不到该本地模型');
+  showLoad('正在读取 ' + meta.name + '…');
+  try {
+    const pack = await dbGetPack(meta.packId);
+    if (!pack || !pack.files) throw new Error('模型数据包不存在');
+    await loadPackModel(pack.files, meta, 'saved:' + meta.id, customToast);
+  } catch(err){
+    console.error(err); $('#load').classList.remove('show'); toast('读取失败：' + (err.message || err));
+    setSeg('doll'); loadDoll();
+  }
+}
+async function loadPackModel(files, meta, selKey, customToast){
+  const mainEntry = files.find(f=>f.path === meta.mainPath) || files.find(f=>np(f.path) === np(meta.mainPath));
+  if (!mainEntry) throw new Error('找不到主模型文件：' + meta.mainPath);
+  const dir = meta.mainPath.includes('/') ? meta.mainPath.slice(0, meta.mainPath.lastIndexOf('/') + 1) : '';
+  const dirNorm = np(dir);
+  const blobs = [], full = new Map(), rel = new Map(), base = new Map(), baseDepth = new Map();
+  for (const it of files){
+    const u = URL.createObjectURL(it.blob); blobs.push(u);
+    const k = np(it.path);
+    full.set(k, u);
+    if (dirNorm && k.startsWith(dirNorm)) rel.set(k.slice(dirNorm.length), u);
+    const bn = k.split('/').pop();
+    const depth = (dirNorm && k.startsWith(dirNorm) ? 0 : 100) + k.split('/').length;
+    if (!base.has(bn) || depth < baseDepth.get(bn)){ base.set(bn, u); baseDepth.set(bn, depth); }
+  }
+  manager.setURLModifier(url=>{
+    if (/^(data|blob):/.test(url)) return url;
+    const u = np(url);
+    if (full.has(u)) return full.get(u);
+    if (dirNorm && u.startsWith(dirNorm) && rel.has(u.slice(dirNorm.length))) return rel.get(u.slice(dirNorm.length));
+    if (rel.has(u)) return rel.get(u);
+    for (const [k, v] of full) if (u.endsWith('/'+k) || k.endsWith('/'+u)) return v;
+    return base.get(u.split('/').pop()) || url;
+  });
+  const buf = await mainEntry.blob.arrayBuffer();
+  const doneMsg = customToast || ('已加载 ' + meta.name);
+  if (meta.ext === 'pmx' || meta.ext === 'pmd'){
+    const parser = new MMDParser.Parser();
+    const data = meta.ext === 'pmd' ? parser.parsePmd(buf, true) : parser.parsePmx(buf, true);
+    const mesh = mmdLoader.meshBuilder.setCrossOrigin('anonymous').build(data, dir, undefined, e=>console.warn('texture', e));
+    setupMMD(mesh, blobs); setSeg(selKey); toast(doneMsg);
+  } else {
+    parseGLTF(buf, dir, blobs, ()=>{ setSeg(selKey); toast(doneMsg); });
+  }
 }
 view.addEventListener('dragover', e=>e.preventDefault());
 view.addEventListener('drop', async e=>{
@@ -1118,11 +2058,11 @@ view.addEventListener('drop', async e=>{
     else if (entry.isDirectory){ const rd=entry.createReader(); const all=[]; const next=()=>rd.readEntries(es=>{ if(!es.length){ Promise.all(all.map(x=>walk(x, path+entry.name+'/'))).then(res); } else { all.push(...es); next(); } }, ()=>res()); next(); } else res(); });
   const ents = [...e.dataTransfer.items].map(i=>i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   if (ents.length) await Promise.all(ents.map(en=>walk(en,''))); else [...e.dataTransfer.files].forEach(f=>items.push({file:f, path:f.name}));
-  loadLocal(items);
+  importLocal(items);
 });
 
 // ---------- save / load ----------
-function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS()};
+function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, groundY:+M.container.position.y.toFixed(5), tip:{...tip}, hands:handState, headScale:curHS(), eye:cloneEye(eyeState), expr:getExprSnap()};
   for (const b of M.bones){ const c=M.info.get(b); const dq = 1-Math.abs(b.quaternion.dot(c.restQ)); const dp = b.position.distanceTo(c.restP);
     if (dq>1e-7 || dp>1e-6) o.bones[b.name] = [...b.quaternion.toArray().map(x=>+x.toFixed(6)), ...(dp>1e-6? b.position.toArray().map(x=>+x.toFixed(6)) : [])]; }
   if ($('#withCam').checked) o.camera = {p:camera.position.toArray(), t:controls.target.toArray(), fov:camera.fov, roll};
@@ -1130,12 +2070,15 @@ function poseJSON(){ const o = {app:'posedoll', v:1, model:M.kind, bones:{}, gro
 function applyPose(o){
   if (!M || !o || !o.bones) throw new Error('格式不对'); pushUndo();
   const byName = new Map(M.bones.map(b=>[b.name,b])); let n=0;
-  M.bones.forEach(resetBone);
+  M.bones.forEach(resetBone); resyncGrants();
   for (const k in o.bones){ const b = byName.get(k); if (!b) continue; const a=o.bones[k]; b.quaternion.fromArray(a); if (a.length>=7) b.position.fromArray(a,4); n++; }
+  for (const g of M.grants) if (o.bones[g.t.name]) g.last.copy(grantQ(g.p.quaternion, g.ratio));
   if (o.tip) Object.assign(tip, o.tip); if (o.headScale) headScale(o.headScale); if (o.hands) Object.assign(handState, JSON.parse(JSON.stringify(o.hands)));
-  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); resyncGrants();
+  Object.assign(eyeState, cloneEye(o.eye));
+  applyExprSnap(o.expr || {});
+  M.container.position.y = o.groundY||0; syncTipUI(); syncHandUI(); syncEyeUI(); syncExprUI(); applyGrants();
   if (o.camera && $('#withCam').checked){ camera.fov=o.camera.fov; camera.updateProjectionMatrix(); roll=o.camera.roll||0; $('#roll').value=roll; $('#rolln').value=roll; const f=Math.round(12/Math.tan(camera.fov*DEG/2)); $('#focal').value=f; $('#focaln').value=f; moveCam(V(...o.camera.p), V(...o.camera.t)); }
-  M.container.updateMatrixWorld(true); autoGround(); capturePins(); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
+  M.container.updateMatrixWorld(true); autoGround(); capturePins(); resetPhysics(12); refreshSel(); toast(n ? '已载入姿势（'+n+' 个关节）' : '这个姿势和当前模型的骨骼名对不上');
 }
 const store = { get(){ try { return JSON.parse(localStorage.getItem('posedoll.slots')||'[]'); } catch { return []; } }, set(v){ try { localStorage.setItem('posedoll.slots', JSON.stringify(v)); return true; } catch { toast('浏览器不允许本地保存，请用 JSON 导出'); return false; } } };
 function renderSlots(){ const s = store.get(); const el = $('#slots'); el.innerHTML = s.length ? '' : '<p class="empty">还没有保存的姿势。</p>';
@@ -1149,15 +2092,53 @@ $('#bImport').onclick = ()=>{ try { applyPose(JSON.parse($('#json').value)); } c
 $('#bImportFile').onclick = ()=>$('#fJson').click();
 $('#fJson').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; try { applyPose(JSON.parse(await f.text())); } catch(err){ toast('导入失败：'+err.message); } e.target.value=''; };
 
-// ---------- screenshot ----------
+// ---------- HD screenshot & export ----------
+let shotBlobUrl = null;
 function shot(){
-  const clean = $('#shotClean').checked; const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
+  const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+  const scale = +$('#shotScale').value || 2;
+  const maxDim = Math.min(4096, renderer.capabilities.maxTextureSize || 4096);
+  const clampK = Math.min(scale, maxDim / Math.max(w, h));
+  const outW = Math.max(1, Math.round(w * clampK)), outH = Math.max(1, Math.round(h * clampK));
+  const clean = $('#shotClean').checked, alpha = $('#shotAlpha').checked, useFlt = $('#shotFilter').checked, guides = $('#shotGuides').checked;
+  const vis = [points&&points.visible, lines&&lines.visible, tc.visible, grid.visible];
+  const oldBg = scene.background, oldPR = renderer.getPixelRatio();
   if (clean){ if(points){points.visible=false; lines.visible=false;} tc.visible=false; grid.visible=false; }
-  renderFrame(); const url = renderer.domElement.toDataURL('image/png');
+  if (alpha){ scene.background = null; renderer.setClearColor(0x000000, 0); }
+  renderer.setPixelRatio(1); renderer.setSize(outW, outH, false);
+  renderFrame();
+  const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+  const ctx = c.getContext('2d');
+  if (useFlt){ const fcss = buildFilterCSS(); if (fcss !== 'none') ctx.filter = fcss; }
+  ctx.drawImage(renderer.domElement, 0, 0, outW, outH);
+  ctx.filter = 'none';
+  if (useFlt && !alpha && flt.vig > 0) drawVignette(ctx, outW, outH, flt.vig);
+  if (guides) drawGuides(ctx, outW, outH, outW / w);
+  // restore viewport
+  scene.background = oldBg; renderer.setClearColor(0x000000, 1);
+  renderer.setPixelRatio(oldPR); renderer.setSize(w, h, false);
   if (points){ points.visible=vis[0]; lines.visible=vis[1]; } tc.visible=vis[2] && !fish.on; grid.visible=vis[3];
-  $('#shotImg').src = url; $('#mShot').classList.add('show');
+  renderFrame();
+  $('#mShot').classList.add('show');
+  $('#shotInfo').textContent = `导出尺寸：${outW} × ${outH} px · PNG${alpha?'（透明背景）':''}`;
+  c.toBlob(blob=>{
+    if (!blob) return;
+    if (shotBlobUrl) URL.revokeObjectURL(shotBlobUrl);
+    shotBlobUrl = URL.createObjectURL(blob);
+    $('#shotImg').src = shotBlobUrl;
+  }, 'image/png');
 }
-$('#bShot').onclick = shot; $('#shotRe').onclick = shot; $('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
+$('#bShot').onclick = shot; $('#shotRe').onclick = shot;
+for (const id of ['shotScale','shotClean','shotAlpha','shotFilter','shotGuides']) $('#'+id).onchange = ()=>{ if ($('#mShot').classList.contains('show')) shot(); };
+$('#shotDown').onclick = ()=>{
+  if (!shotBlobUrl) return;
+  const d = new Date(), p = n=>String(n).padStart(2,'0');
+  const a = document.createElement('a');
+  a.href = shotBlobUrl;
+  a.download = `posedoll-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+  a.click(); toast('已开始下载高清 PNG');
+};
+$('#shotClose').onclick = ()=>$('#mShot').classList.remove('show');
 
 // ---------- misc UI ----------
 let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800); }
@@ -1166,7 +2147,10 @@ document.querySelectorAll('#handSeg button').forEach(b=>b.onclick=()=>{ handSide
 $('#bodyPresets').innerHTML = Object.keys(BODY_P).map(k=>`<button data-bp="${k}">${k}</button>`).join('');
 document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>applyBody(b.dataset.bp));
 $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
-$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); M.container.position.y=0; resyncGrants(); autoGround(); capturePins(); refreshSel(); };
+$('#bReset').onclick = ()=>{ if(!M) return; pushUndo(); M.bones.forEach(resetBone); tip.L=tip.R=0; syncTipUI(); handState.L={c:[0,0,0,0,0],s:0}; handState.R={c:[0,0,0,0,0],s:0}; syncHandUI(); $('#eyeFollow').checked=false; eyeState.L={yaw:0,pitch:0}; eyeState.R={yaw:0,pitch:0}; syncEyeUI(); applyExprSnap({}); syncExprUI(); M.container.position.y=0; resyncGrants(); applyGrants(); autoGround(); capturePins(); resetPhysics(15); refreshSel(); };
+$('#bPhys').onclick = ()=>{ setPhysEnabled(!physEnabled); toast(physEnabled ? '物理模拟已开启' : '物理形态已定格'); };
+$('#physOn').onchange = ()=>setPhysEnabled($('#physOn').checked);
+$('#bPhysReset').onclick = ()=>{ resetPhysics(15); toast('物理已重置'); };
 $('#bMirror').onclick = ()=>mirror('flip'); $('#bMirror2').onclick = ()=>mirror('flip'); $('#bL2R').onclick = ()=>mirror('L2R'); $('#bR2L').onclick = ()=>mirror('R2L');
 $('#pinFeet').onchange = ()=>{ if ($('#pinFeet').checked) capturePins(); else pins.L = pins.R = null; };
 $('#autoGround').onchange = ()=>{ if ($('#autoGround').checked){ pushUndo(); autoGround(); } };
@@ -1188,10 +2172,14 @@ function togglePanel(){ document.body.classList.toggle('nopanel'); }
 $('#bPanel').onclick = togglePanel;
 $('#bHelp').onclick = ()=>$('#mHelp').classList.add('show'); $('#helpClose').onclick = ()=>$('#mHelp').classList.remove('show');
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click', e=>{ if (e.target===m) m.classList.remove('show'); }));
-function applyDollColor(){ if (M && M.kind==='doll') M.meshes[0].material.color.set($('#dollColor').value); }
+function applyDollColor(){ if (M && M.kind==='doll' && renderMode==='orig') M.meshes[0].material.color.set($('#dollColor').value); }
 $('#dollColor').oninput = applyDollColor;
 const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
 pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
+pair('physDamp','physDampn',applyPhysDamping);
+pair('windP','windPn',applyWind); pair('windA','windAn',applyWind);
+const onFltCustom = ()=>{ flt.preset=''; document.querySelectorAll('#filterPresets button').forEach(b=>b.classList.remove('on')); applyFilter(); };
+pair('fltBr','fltBrn',onFltCustom); pair('fltCt','fltCtn',onFltCustom); pair('fltSat','fltSatn',onFltCustom); pair('fltHue','fltHuen',onFltCustom); pair('fltVig','fltVign',onFltCustom);
 try { if (localStorage.getItem('posedoll.hint')) $('#hint').remove(); } catch {}
 $('#hintX').onclick = ()=>{ $('#hint').remove(); try { localStorage.setItem('posedoll.hint','1'); } catch {} };
 addEventListener('keydown', e=>{
@@ -1213,11 +2201,11 @@ addEventListener('keydown', e=>{
   else if ('123456'.includes(k) && k.length===1) setView(['front','q34','left','back','high','low'][+k-1]);
 });
 
-buildHandUI(); syncHandUI(); setLight(); renderSlots(); resize();
+buildHandUI(); syncHandUI(); setLight(); renderSlots(); refreshSavedModels(); resize();
 setFocal(50); updStatus();
 loadDoll();
 loop();
-window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins, setProj, fish, toScreen };
+window.__pd = { get M(){return M;}, select, applyBody, setTip, mirror, setView, camera, controls, twoBone, pins, importLocal, loadSavedModel, refreshSavedModels, setProj, fish, toScreen };
 }
 </script>
 </body>
