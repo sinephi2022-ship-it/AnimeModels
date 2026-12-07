@@ -145,6 +145,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   .selchip{max-width:calc(100% - 20px);overflow-x:auto}
   body.nopanel aside{display:none}
 }
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -171,6 +172,10 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <option value="doll">木偶</option>
     <option value="girl">动漫少女（VRM 示例）</option>
     <option value="seed">Seed-san（VRM 示例）</option>
+    <option value="shino">千驮谷 筱 · 制服（VRoid）</option>
+    <option value="vivi">Vivi · 连衣裙（VRoid）</option>
+    <option value="vita">Vita · 战斗服（VRoid）</option>
+    <option value="victoria">Victoria · 礼服（VRoid）</option>
     <option value="miku">初音未来（MMD 经典版）</option>
     <optgroup id="savedGroup" label="本地已保存" hidden></optgroup>
     <option value="local">导入 / 管理本地模型…</option>
@@ -301,13 +306,20 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
         <label class="ck"><input type="checkbox" id="shadow" checked>地面投影</label></div>
       <div class="box"><h3>渲染方式</h3>
       <div class="grid3" id="renderModes">
-        <button data-rm="orig" class="on">原始材质</button>
-        <button data-rm="cel">赛璐璐</button>
-        <button data-rm="clay">石膏素描</button>
-        <button data-rm="line">线稿轮廓</button>
-        <button data-rm="normal">法线视图</button>
-        <button data-rm="wire">线框结构</button>
-      </div></div>
+        <button data-rm="orig" class="on" title="模型自带的材质">原始材质</button>
+        <button data-rm="ink" title="原始材质 + 动漫描边">原色描边</button>
+        <button data-rm="cel" title="两阶赛璐璐上色 + 描边">赛璐璐</button>
+        <button data-rm="clay" title="白色石膏，看体积和光影">石膏素描</button>
+        <button data-rm="grid" title="贴在身体上的结构网格，看形体转折和透视">结构网格</button>
+        <button data-rm="line" title="白底黑线，适合描线参考">线稿轮廓</button>
+        <button data-rm="hatch" title="按明暗自动排线">素描排线</button>
+        <button data-rm="notan" title="只分亮面和暗面（含投影）">明暗两分</button>
+        <button data-rm="tone3" title="亮面 / 灰面 / 暗面">三阶明暗</button>
+        <button data-rm="sil" title="纯黑剪影，检查动态和轮廓">黑白剪影</button>
+        <button data-rm="normal" title="法线颜色，看面朝向">法线视图</button>
+        <button data-rm="wire" title="网格线框">线框结构</button>
+      </div>
+      <div class="sl" id="olRow" style="margin-top:8px" hidden><label>描边粗细</label><input type="range" id="olW" min="0" max="10" step="0.5" value="2"><input type="number" id="olWn" step="0.5" value="2"></div></div>
       <div class="box"><h3>画面滤镜</h3>
       <div class="grid4" id="filterPresets" style="margin-bottom:8px"></div>
       <div class="sl"><label>亮度 %</label><input type="range" id="fltBr" min="50" max="150" step="1" value="100"><input type="number" id="fltBrn" value="100"></div>
@@ -329,7 +341,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
         <label class="ck"><input type="checkbox" id="showBones" checked>骨架连线</label>
         <div class="sl"><label>点大小</label><input type="range" id="mSize" min="6" max="22" value="12"><input type="number" id="mSizen" value="12"></div></div>
       <div class="box"><h3>模型来源</h3>
-        <p class="note" style="margin:0">动漫少女：VRM 官方示例模型，© 2022 pixiv Inc.<br>Seed-san：Seed-san model by VirtualCast, Inc.<br>两者均以 <a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a> 授权，允许再分发。<br>初音未来：MMD 附带的 v2 模型，作者 Animasa（来自 three.js 示例）。</p></div>
+        <p class="note" style="margin:0">动漫少女：VRM 官方示例模型，© 2022 pixiv Inc.<br>Seed-san：Seed-san model by VirtualCast, Inc.<br>两者均以 <a href="https://vrm.dev/licenses/1.0/">VRM Public License 1.0</a> 授权，允许再分发。<br>千驮谷 筱 / Vivi / Vita / Victoria：VRoid Studio 官方示例模型（pixiv），CC0 授权。<br>初音未来：MMD 附带的 v2 模型，作者 Animasa（来自 three.js 示例）。</p></div>
     </section>
 
     <section class="pane" id="p-save">
@@ -815,6 +827,7 @@ function ensureAmmo(){
   if (window.Ammo && typeof window.Ammo.btVector3 === 'function') return Promise.resolve(window.Ammo);
   if (ammoPromise) return ammoPromise;
   const urls = [
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/ammo.wasm.js',
     'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r160/examples/jsm/libs/ammo.wasm.js',
     'https://cdn.jsdelivr.net/gh/kripken/ammo.js@main/builds/ammo.wasm.js'
   ];
@@ -1490,6 +1503,7 @@ function ensureCube(){
   cubeCam = new THREE.CubeCamera(0.005, 200, cubeRT);
 }
 function renderFrame(){
+  { const w = +$('#olW').value * 0.0011; olU.thick.value = w * (fish.on ? 1.3 : Math.tan(camera.fov*DEG/2) / 0.2679); hatchU.value = 6.5 * renderer.getPixelRatio(); }
   if (!fish.on){ renderer.shadowMap.autoUpdate = true; renderer.render(scene, camera); return; }
   ensureCube(); cubeCam.position.copy(camera.position); cubeCam.updateMatrixWorld();
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
@@ -1534,16 +1548,112 @@ function makeStepTex(vals){
 }
 const CEL_GRAD = makeStepTex([105, 185, 255]);
 const LINE_GRAD = makeStepTex([224, 255]);
+const OUTLINE_MODES = new Set(['ink','cel','line','hatch']);
+const olU = { thick:{value:0.002}, col:{value:new THREE.Color(0x15171c)} };
+const hatchU = { value: 7 };
+const gridU = { value: 0.04 };
 function restoreOrigMaterials(model){
   if (!model) return;
+  if (model.outlines){ for (const ol of model.outlines){ ol.parent && ol.parent.remove(ol); (Array.isArray(ol.material)?ol.material:[ol.material]).forEach(m=>m.dispose()); } model.outlines.length = 0; }
   model.container.traverse(o=>{
     if (o.isMesh && o.userData._origMat){ o.material = o.userData._origMat; delete o.userData._origMat; }
   });
   if (model.modeMats){ for (const m of model.modeMats) m.dispose && m.dispose(); model.modeMats.length = 0; }
 }
+function alphaInfo(orig){ return !!(orig && orig.map && (orig.transparent || orig.alphaTest > 0)); }
+// inverted-hull outline; thickness is proportional to view depth so it stays ~constant on screen
+function makeOutlineMat(orig){
+  const am = alphaInfo(orig) ? orig.map : null;
+  return new THREE.ShaderMaterial({
+    uniforms: { thick: olU.thick, ocol: olU.col, map: {value: am}, aT: {value: am ? Math.max(orig.alphaTest || 0, 0.4) : 0} },
+    vertexShader: `#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+uniform float thick; varying vec2 vUv;
+void main(){
+  vUv = uv;
+  #include <beginnormal_vertex>
+  #include <morphnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
+  vec3 n = normalize(normalMatrix * objectNormal);
+  mv.xyz += n * thick * max(-mv.z, 0.05);
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform vec3 ocol; uniform sampler2D map; uniform float aT; varying vec2 vUv;
+void main(){
+  if (aT > 0.0 && texture2D(map, vUv).a < aT) discard;
+  gl_FragColor = vec4(ocol, 1.0);
+  #include <colorspace_fragment>
+}`,
+    side: THREE.BackSide
+  });
+}
+function addOutlines(model){
+  const list = [];
+  model.container.traverse(o=>{ if (o.isMesh && o !== ground && !o.userData.isOutline && o.visible) list.push(o); });
+  model.outlines = model.outlines || [];
+  for (const o of list){
+    const src = o.userData._origMat || o.material;
+    if (!Array.isArray(src) && src && src.transparent && !alphaInfo(src)) continue;
+    const om = Array.isArray(src) ? src.map(makeOutlineMat) : makeOutlineMat(src);
+    let ol;
+    if (o.isSkinnedMesh){ ol = new THREE.SkinnedMesh(o.geometry, om); ol.bind(o.skeleton, o.bindMatrix); ol.bindMode = o.bindMode; }
+    else ol = new THREE.Mesh(o.geometry, om);
+    ol.morphTargetInfluences = o.morphTargetInfluences; ol.morphTargetDictionary = o.morphTargetDictionary;
+    ol.raycast = ()=>{}; ol.frustumCulled = false; ol.castShadow = ol.receiveShadow = false; ol.renderOrder = o.renderOrder;
+    ol.userData.isOutline = true;
+    o.add(ol); model.outlines.push(ol);
+  }
+}
+const PAPER = 'vec3(0.965, 0.955, 0.93)', INK = 'vec3(0.12, 0.13, 0.15)';
+// lighting-driven value / hatch modes: _s = direct light ratio 0..1 (includes cast shadows)
+function makeValueMat(orig, mode, side){
+  const ha = alphaInfo(orig);
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, side, map: ha ? orig.map : null, alphaTest: ha ? 0.35 : 0 });
+  const body = {
+    notan: `vec3 _c = _s > 0.1 ? ${PAPER} : vec3(0.2, 0.21, 0.24);`,
+    tone3: `vec3 _c = _s > 0.55 ? ${PAPER} : (_s > 0.1 ? vec3(0.6, 0.6, 0.62) : vec3(0.25, 0.26, 0.29));`,
+    hatch: `
+      float _t = 1.0 - _s;
+      vec3 _nv = normalize(normal); float _ndv = abs(dot(_nv, normalize(vViewPosition)));
+      vec2 _p = gl_FragCoord.xy / hatchS;
+      float _d1 = abs(fract(_p.x + _p.y) - 0.5) * 2.0;
+      float _d2 = abs(fract(_p.x - _p.y + 0.37) - 0.5) * 2.0;
+      float _d3 = abs(fract(_p.y * 1.414 + 0.21) - 0.5) * 2.0;
+      float _i = clamp((_t * 0.9 - 0.32 - _d1) / 0.22 + 0.5, 0.0, 1.0);
+      _i = max(_i, clamp((_t * 0.9 - 0.56 - _d2) / 0.22 + 0.5, 0.0, 1.0));
+      _i = max(_i, clamp((_t * 0.9 - 0.78 - _d3) / 0.22 + 0.5, 0.0, 1.0));
+      float _fw = max(fwidth(_ndv), 0.02);
+      _i = max(_i, 1.0 - smoothstep(0.2 - _fw, 0.2 + _fw * 1.4, _ndv));
+      vec3 _c = mix(${PAPER}, ${INK}, _i * 0.9);`
+  }[mode];
+  m.customProgramCacheKey = ()=>'val-' + mode + (ha ? 'a' : 'o');
+  m.onBeforeCompile = sh=>{
+    sh.uniforms.hatchS = hatchU;
+    sh.fragmentShader = 'uniform float hatchS;\n' + sh.fragmentShader;
+    if (ha) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(1.0);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `
+      #if NUM_DIR_LIGHTS > 0
+      float _s = clamp(dot(reflectedLight.directDiffuse, vec3(0.3333)) * PI / max(dot(directionalLights[0].color, vec3(0.3333)), 1e-4), 0.0, 1.0);
+      #else
+      float _s = 1.0;
+      #endif
+      ${body}
+      gl_FragColor.rgb = _c;
+      #include <dithering_fragment>`);
+  };
+  return m;
+}
 function makeModeMat(orig, mode){
   const side = orig && orig.side !== undefined ? orig.side : THREE.FrontSide;
-  const hasAlphaMap = !!(orig && orig.map && (orig.transparent || orig.alphaTest > 0));
+  const hasAlphaMap = alphaInfo(orig);
+  if (mode === 'ink') return orig;
+  if (mode === 'notan' || mode === 'tone3' || mode === 'hatch') return makeValueMat(orig, mode, side);
   if (mode === 'cel'){
     const col = orig && orig.color ? orig.color.clone() : new THREE.Color(0xffffff);
     const m = new THREE.MeshToonMaterial({
@@ -1554,15 +1664,33 @@ function makeModeMat(orig, mode){
     });
     return m;
   }
-  if (mode === 'clay'){
+  if (mode === 'clay' || mode === 'grid'){
     const m = new THREE.MeshStandardMaterial({
       color: 0xe8e4de, roughness: 0.82, metalness: 0.0, side,
       map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0
     });
-    if (hasAlphaMap){
-      m.customProgramCacheKey = ()=>'clay-alpha';
-      m.onBeforeCompile = sh=>{ sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.91, 0.89, 0.87);'); };
+    if (hasAlphaMap || mode === 'grid'){
+      m.customProgramCacheKey = ()=>mode + '-' + (hasAlphaMap ? 'a' : 'o');
+      m.onBeforeCompile = sh=>{
+        if (hasAlphaMap) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vec3(0.91, 0.89, 0.87);');
+        if (mode === 'grid'){
+          sh.uniforms.gridS = gridU;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform float gridS;').replace('#include <dithering_fragment>', `
+            vec3 _q = vRest / gridS;
+            vec3 _g = abs(fract(_q - 0.5) - 0.5) / max(fwidth(_q), vec3(1e-5));
+            float _ly = 1.0 - min(_g.y / 1.1, 1.0), _lx = 1.0 - min(_g.x / 0.9, 1.0);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.78, 0.25, 0.22), _lx * 0.7);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.1, 0.42, 0.72), _ly * 0.9);
+            #include <dithering_fragment>`);
+        }
+      };
     }
+    return m;
+  }
+  if (mode === 'sil'){
+    const m = new THREE.MeshBasicMaterial({ color: 0x1d2026, side, map: hasAlphaMap ? orig.map : null, alphaTest: hasAlphaMap ? 0.35 : 0 });
+    if (hasAlphaMap){ m.customProgramCacheKey = ()=>'sil-a'; m.onBeforeCompile = sh=>{ sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse;'); }; }
     return m;
   }
   if (mode === 'line'){
@@ -1589,24 +1717,31 @@ function makeModeMat(orig, mode){
   if (mode === 'wire') return new THREE.MeshStandardMaterial({color: 0x3b444b, roughness: 0.9, wireframe: true, side: THREE.DoubleSide});
   return orig;
 }
+function modelRestHeight(model){
+  let h = 0;
+  for (const o of model.meshes){ const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); h = Math.max(h, g.boundingBox.max.y - g.boundingBox.min.y); }
+  return h || 1.6;
+}
 function applyRenderMode(mode){
   renderMode = mode;
   document.querySelectorAll('#renderModes button').forEach(b=>b.classList.toggle('on', b.dataset.rm === mode));
+  $('#olRow').hidden = !OUTLINE_MODES.has(mode);
   if (!M) return;
   restoreOrigMaterials(M);
   if (mode === 'orig'){ if (M.kind === 'doll') applyDollColor(); return; }
-  const created = [];
-  M.container.traverse(o=>{
-    if (!o.isMesh || o === ground) return;
+  if (mode === 'grid') gridU.value = modelRestHeight(M) / 34;
+  const created = [], list = [];
+  M.container.traverse(o=>{ if (o.isMesh && o !== ground && !o.userData.isOutline) list.push(o); });
+  if (mode !== 'ink') for (const o of list){
     o.userData._origMat = o.material;
     if (Array.isArray(o.material)){
-      const arr = o.material.map(mt=>{ const nm = makeModeMat(mt, mode); created.push(nm); return nm; });
-      o.material = arr;
+      o.material = o.material.map(mt=>{ const nm = makeModeMat(mt, mode); created.push(nm); return nm; });
     } else {
       const nm = makeModeMat(o.material, mode); created.push(nm); o.material = nm;
     }
-  });
+  }
   M.modeMats = created;
+  if (OUTLINE_MODES.has(mode)) addOutlines(M);
 }
 document.querySelectorAll('#renderModes button').forEach(b=>b.onclick=()=>applyRenderMode(b.dataset.rm));
 
@@ -1708,7 +1843,7 @@ function loop(){
 
 // ---------- loading ----------
 // 模型文件位置。GitHub 版用原始文件；Claude 网页版因为托管限制用 base64 文本（.b64.txt）。
-const ASSETS = { miku:'models/miku/miku_v2.pmd', girl:'models/vrm/vrm-sample-girl.vrm', seed:'models/vrm/seed-san.vrm' };
+const ASSETS = { miku:'models/miku/miku_v2.pmd', girl:'models/vrm/vrm-sample-girl.vrm', seed:'models/vrm/seed-san.vrm', shino:'models/vrm/sendagaya-shino.vrm', vivi:'models/vrm/vivi.vrm', vita:'models/vrm/vita.vrm', victoria:'models/vrm/victoria-rubin.vrm' };
 const manager = new THREE.LoadingManager();
 manager.addHandler(/\.tga$/i, new TGALoader(manager));
 const mmdLoader = new MMDLoader(manager);
@@ -1736,7 +1871,11 @@ let curModel = 'doll';
 function setSeg(m){ curModel = m; $('#modelSel').value = m; }
 const BUILTIN = {
   girl:{url:ASSETS.girl, name:'动漫少女', credit:'VRM 示例模型 © 2022 pixiv Inc.（VRM Public License 1.0）'},
-  seed:{url:ASSETS.seed, name:'Seed-san', credit:'Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）'}
+  seed:{url:ASSETS.seed, name:'Seed-san', credit:'Seed-san model by VirtualCast, Inc.（VRM Public License 1.0）'},
+  shino:{url:ASSETS.shino, name:'千驮谷 筱', credit:'VRoid 官方示例模型 Sendagaya Shino（pixiv，CC0）'},
+  vivi:{url:ASSETS.vivi, name:'Vivi', credit:'VRoid 官方示例模型 Vivi（pixiv，CC0）'},
+  vita:{url:ASSETS.vita, name:'Vita', credit:'VRoid 官方示例模型 Vita（pixiv，CC0）'},
+  victoria:{url:ASSETS.victoria, name:'Victoria Rubin', credit:'VRoid 官方示例模型 Victoria Rubin（pixiv，CC0）'}
 };
 $('#modelSel').onchange = ()=>{ const m = $('#modelSel').value;
   if (m==='local'){ $('#modelSel').value = curModel; renderSavedModels(); $('#mLocal').classList.add('show'); return; }
@@ -2176,7 +2315,7 @@ function applyDollColor(){ if (M && M.kind==='doll' && renderMode==='orig') M.me
 $('#dollColor').oninput = applyDollColor;
 const pair = (a, b, fn) => { $('#'+a).addEventListener('input', ()=>{ $('#'+b).value=$('#'+a).value; fn(); }); $('#'+b).addEventListener('change', ()=>{ $('#'+a).value=$('#'+b).value; fn(); }); };
 pair('lAz','lAzn',setLight); pair('lEl','lEln',setLight); pair('lKey','lKeyn',setLight); pair('lAmb','lAmbn',setLight); pair('mSize','mSizen',applyVis);
-pair('physDamp','physDampn',applyPhysDamping);
+pair('physDamp','physDampn',applyPhysDamping); pair('olW','olWn',()=>{});
 pair('windP','windPn',applyWind); pair('windA','windAn',applyWind);
 const onFltCustom = ()=>{ flt.preset=''; document.querySelectorAll('#filterPresets button').forEach(b=>b.classList.remove('on')); applyFilter(); };
 pair('fltBr','fltBrn',onFltCustom); pair('fltCt','fltCtn',onFltCustom); pair('fltSat','fltSatn',onFltCustom); pair('fltHue','fltHuen',onFltCustom); pair('fltVig','fltVign',onFltCustom);

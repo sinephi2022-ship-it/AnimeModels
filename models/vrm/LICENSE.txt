@@ -6,3 +6,7 @@ vrm-sample-girl.vrm — "VRM1_Constraint_Twist_Sample", (c) 2022 pixiv Inc.
   Source: https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample
   License: VRM Public License 1.0 (https://vrm.dev/licenses/1.0/) — redistribution allowed.
 
+
+sendagaya-shino.vrm, vivi.vrm, vita.vrm, victoria-rubin.vrm — VRoid Studio official sample models by pixiv Inc.
+  Source mirror: https://github.com/madjin/vrm-samples (vroid/beta)
+  License: CC0 1.0 (stated in each file's VRM meta; see https://vroid.pixiv.help/hc/en-us/articles/4402614652569)
